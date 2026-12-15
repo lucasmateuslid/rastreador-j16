@@ -11,3 +11,7 @@ tools/mapa_*.json
 .idea/
 .vscode/
 .DS_Store
+
+# Landing page: estado das ferramentas de verificação e capturas de tela
+site/.taste-skill/
+site/shots/
