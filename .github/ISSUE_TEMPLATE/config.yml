@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dúvida de uso ou ideia
+    url: https://github.com/lucasmateuslid/rastreador-j16/discussions
+    about: Para conversar antes de abrir uma issue.

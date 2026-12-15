@@ -1,0 +1,39 @@
+name: Aparelho novo
+description: Quero ajudar a dar suporte a um rastreador ou modem que ainda não funciona
+labels: ["aparelho"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Antes de colar qualquer coisa:** apague IMEI, ICCID, IMSI, APN, servidor, IP e número de telefone.
+  - type: input
+    id: modelo
+    attributes:
+      label: Modelo do rastreador
+      placeholder: "Ex.: J16, EC33, DK22..."
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: VID:PID do USB
+      description: "Linux: lsusb. Windows: Gerenciador de Dispositivos > Detalhes > IDs de hardware."
+      placeholder: "Ex.: 2c7c:0901"
+  - type: textarea
+    id: sonda
+    attributes:
+      label: Saída de tools/probe_ports.py
+      description: Esse script só lê. Cole o resultado, sem dados pessoais.
+      render: text
+  - type: dropdown
+    id: so
+    attributes:
+      label: Sistema
+      options: [Linux, macOS, Windows]
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: O que o fabricante informa
+      description: Manual, lista de comandos SMS, versão do firmware.
