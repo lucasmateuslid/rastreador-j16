@@ -1,6 +1,14 @@
-# Landing page estática: o Netlify publica a pasta site/ sem etapa de build.
+# Landing page estática: o Netlify publica a pasta site/ (a 404.html é servida sozinha).
+# Sem framework: o único passo troca __SITE_URL__ pelo endereço do site (links de compartilhamento e canonical).
 [build]
   publish = "site"
+  command = "sed -i \"s|__SITE_URL__|${URL%/}|g\" site/index.html site/robots.txt site/sitemap.xml"
+
+[context.deploy-preview]
+  command = "sed -i \"s|__SITE_URL__|${DEPLOY_PRIME_URL%/}|g\" site/index.html site/robots.txt site/sitemap.xml"
+
+[context.branch-deploy]
+  command = "sed -i \"s|__SITE_URL__|${DEPLOY_PRIME_URL%/}|g\" site/index.html site/robots.txt site/sitemap.xml"
 
 [[headers]]
   for = "/*"

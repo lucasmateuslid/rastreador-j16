@@ -118,6 +118,10 @@ python -m unittest discover -s tests -v
 Nenhum teste abre porta serial real: usam aparelhos de mentira (`rastreador/demo.py`). A interface roda sem janela
 (`QT_QPA_PLATFORM=offscreen`).
 
+## Página do projeto
+
+A landing page está em `site/` (HTML estático, sem build de framework). Para publicar no Netlify: conecte este repositório e deixe as configurações do `netlify.toml`, que já define a pasta `site` e troca o endereço do site nos links de compartilhamento. Para ver localmente: `python3 -m http.server --directory site`.
+
 ## Contribuir com um aparelho novo
 
 Rode `python tools/probe_ports.py` (só leitura) e veja `Dispositivos a mapear.md`. Para dar suporte a outro modem,
