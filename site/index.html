@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="pt-BR" data-type="software" data-radius="sharp" data-buttons="pill" data-motion>
+<html lang="pt-BR" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>rastreador-j16: configurador open-source para rastreadores GPS J16</title>
-<meta name="description" content="Leia, configure e teste rastreadores GPS 4G pela porta USB em Linux, macOS ou Windows, com licença MIT e gravação só depois do seu clique.">
+<title>rastreador-j16: programa grátis para configurar rastreadores GPS J16</title>
+<meta name="description" content="Programa grátis e aberto para ler, ajustar e testar rastreadores GPS J16 e EC33 pelo cabo USB, no Linux, macOS ou Windows. Nada é gravado sem o seu clique.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="rastreador-j16: configurador open-source para rastreadores GPS J16">
-<meta property="og:description" content="Leia, configure e teste rastreadores GPS 4G pela porta USB, com gravação só depois do seu clique.">
+<meta property="og:title" content="rastreador-j16: programa grátis para configurar rastreadores GPS J16">
+<meta property="og:description" content="Programa grátis para ler, ajustar e testar rastreadores GPS J16 e EC33 pelo cabo USB.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#dedad3">
+<meta name="theme-color" content="#0a1220">
 <!-- <link rel="canonical" href="https://[domínio do projeto]/"> -->
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
@@ -26,10 +26,10 @@
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
 :root {
-  --p-bg: #dedad3; --p-surface: #d3cec6; --p-ink: #0a0a0a; --p-muted: #55514c;
-  --p-accent: #256f82; --p-accent-ink: #ffffff; --p-action: #256f82; --p-action-ink: #ffffff;
-  --p-inv-bg: #0a0a0a; --p-inv-surface: #151515; --p-inv-ink: #dedad3; --p-inv-muted: #84827e;
-  --p-inv-accent: #256f82; --p-inv-accent-ink: #ffffff; --p-inv-action: #256f82; --p-inv-action-ink: #ffffff;
+  --p-bg: #0a1220; --p-surface: #111c30; --p-ink: #eef2f7; --p-muted: #9fb0c6;
+  --p-accent: #3fc1d9; --p-accent-ink: #0a1220; --p-action: #3fc1d9; --p-action-ink: #0a1220;
+  --p-inv-bg: #eef2f7; --p-inv-surface: #dce0e6; --p-inv-ink: #0a1220; --p-inv-muted: #565d6a;
+  --p-inv-accent: #0a1220; --p-inv-accent-ink: #eef2f7; --p-inv-action: #0a1220; --p-inv-action-ink: #eef2f7;
   --font-display: "Hanken Grotesk", system-ui, sans-serif;
   --font-text: "Hanken Grotesk", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -48,14 +48,14 @@
 <link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
 <style>
   /* só o que fica dentro de uma imagem ou de um painel */
-  #recursos .panel { --p-h: 300px; flex: 0 0 auto; height: var(--p-h); min-height: 0; }
+  #recursos .panel { --p-h: 430px; flex: 0 0 auto; height: var(--p-h); min-height: 0; }
   #recursos .panel .frame__img { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
   @media (max-width: 639px) { #recursos .panel { --p-h: 180px; } }
   .win { border: 1px solid var(--line); background: var(--surface); overflow: hidden; border-radius: var(--r-lg); }
   .win img { display: block; width: 100%; height: auto; }
   #seguranca .panel img { display: block; width: 100%; height: auto; }
   .term { margin: 0; padding: var(--s-4) 0; border-block: 1px solid var(--line); background: none; color: var(--ink);
-          font: 400 14px/1.7 var(--font-mono); overflow-x: auto; white-space: pre; }
+          font: 400 15px/1.9 var(--font-mono); overflow-x: auto; white-space: pre; }
   .term .c { color: var(--muted); }
   #instalar .rows__name img.ic { width: 28px; height: 28px; vertical-align: middle; margin-right: var(--s-3); }
   .grid > * { min-width: 0; }
@@ -64,13 +64,18 @@
   .rows .rows__name small { display: block; font-weight: 400; color: var(--muted); font-size: var(--t-small); margin-top: var(--s-1); }
   .rows .rows__name p { margin: var(--s-2) 0 0; font-weight: 400; font-size: var(--t-body); max-width: 52ch; }
   .ground-inverse .rows .rows__name small { color: var(--muted); }
+  .tag { display: inline-block; margin: 0 0 var(--s-2); font: 500 var(--t-small)/1.2 var(--font-text); color: var(--muted); }
+  .tag--ok { color: var(--accent); }
+  .ic-invert { filter: invert(1); }
+  #tecnologias .panel img { display: block; width: 100%; height: auto; }
+  :root #aparelhos .panel:not([data-fx], .panel--device) { background-image: none; background-color: var(--surface); border: 1px solid var(--line); }
   .term { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
   /* o nome tem 14 letras: a palavra do fecho cabe na linha da .wrap */
   .close__word { font-size: clamp(40px, 10.4vw, 150px); white-space: nowrap; line-height: 1.04; padding-bottom: .06em; }
   @media (max-width: 639px) { .close__word { font-size: 10.4vw; } }
   @media (max-width: 380px) { header.nav.nav--centre:not(.is-open) .nav__bar .nav__actions { display: none; } header.nav.nav--centre .nav__bar { justify-content: space-between; } }
-  #protocolos .panel { --p-h: 440px; }
-  @media (max-width: 639px) { #protocolos .panel { --p-h: 240px; } }
+  #tecnologias .panel, #aparelhos .panel { --p-h: 460px; }
+  @media (max-width: 639px) { #tecnologias .panel, #aparelhos .panel { --p-h: 240px; } }
 </style>
 </head>
 <body>
@@ -83,9 +88,9 @@
     <a class="skip-link" href="#top">Ir para o conteúdo</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>rastreador-j16</a>
     <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="#aparelhos">Aparelhos</a></div>
       <div class="nav__item"><a class="nav__link" href="#recursos">Recursos</a></div>
       <div class="nav__item"><a class="nav__link" href="#seguranca">Segurança</a></div>
-      <div class="nav__item"><a class="nav__link" href="#protocolos">Protocolos</a></div>
       <div class="nav__item"><a class="nav__link" href="#instalar">Instalar</a></div>
       <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
     </nav>
@@ -102,37 +107,69 @@
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <h1 id="hero-h">Configurador open-source de rastreadores J16</h1>
-        <p class="hero__lead">Leia, configure e teste rastreadores GPS 4G pela porta USB, no Linux, macOS ou Windows. Cada gravação mostra o comando exato e só sai depois do seu clique.</p>
+        <h1 id="hero-h">Configure seu rastreador GPS pelo computador</h1>
+        <p class="hero__lead">Programa grátis para ler, ajustar e testar rastreadores J16, EC33 e parecidos. Ligue o aparelho no cabo USB e veja tudo numa janela só.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="https://github.com/lucasmateuslid/rastreador-j16">Ver no GitHub<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="#instalar">Testar a demonstração</a>
+          <a class="btn btn--secondary" href="#instalar">Ver como instalar</a>
         </div>
         <dl class="hero-facts">
-          <div><dt>Licença</dt><dd>MIT</dd></div>
+          <div><dt>Preço</dt><dd>Grátis</dd></div>
           <div><dt>Sistemas</dt><dd>Linux, macOS e Windows</dd></div>
-          <div><dt>Dados enviados</dt><dd>Nenhum</dd></div>
+          <div><dt>Seus dados</dt><dd>Ficam no seu computador</dd></div>
         </dl>
       </div>
       <div class="hero__media span-6 start-7">
-        <img src="img/hero-app.webp" alt="Aba Análise do aplicativo, com identidade, energia e chip de um J16 de demonstração" width="1000" height="1140" fetchpriority="high" style="--ly-pos: 0% 0%">
+        <img src="img/hero-app.webp" alt="Tela do programa com os dados de um rastreador J16 de demonstração: identificação, energia e chip" width="1000" height="1140" fetchpriority="high" style="--ly-pos: 0% 0%">
       </div>
     </div></div>
   </section>
 
-  <section class="section" id="app" aria-labelledby="app-h">
+  <section class="section" id="aparelhos" aria-labelledby="aparelhos-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-6">
+          <div class="section-head">
+            <h2 id="aparelhos-h">Aparelhos compatíveis. <span class="muted">O J16 já funciona.</span></h2>
+          </div>
+          <ul class="rows">
+            <li><span class="rows__name">J16 Quectel<small>Lê e grava. É o modelo mais testado.</small></span><span class="rows__value tag--ok">Testado</span></li>
+            <li><span class="rows__name">J16 SimCom<small>Grava intervalos e porta; APN e servidor faltam.</small></span><span class="rows__value tag--ok">Testado</span></li>
+            <li><span class="rows__name">EC33<small>Mostra os dados. Ainda não grava.</small></span><span class="rows__value">Só leitura</span></li>
+            <li><span class="rows__name">J16 ULTRA<small>Ainda sem teste.</small></span><span class="rows__value">Em mapeamento</span></li>
+            <li><span class="rows__name">DT16C<small>Ainda sem teste.</small></span><span class="rows__value">Em mapeamento</span></li>
+            <li><span class="rows__name">C16<small>Ainda sem teste.</small></span><span class="rows__value">Em mapeamento</span></li>
+          </ul>
+        </div>
+        <div class="span-6 start-7">
+          <div class="panel"><div class="dg" data-diagram><script type="application/json">{
+            "layout": "hub",
+            "alt": "O programa conversa com o J16 Quectel, o J16 SimCom e o EC33.",
+            "center": {"label": "Programa", "icon": "ui:sliders-horizontal"},
+            "spokes": [
+              {"label": "J16 Quectel", "icon": "ui:cpu"},
+              {"label": "J16 SimCom", "icon": "ui:cpu"},
+              {"label": "EC33 · leitura", "icon": "ui:eye"}
+            ]
+          }</script></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="como" aria-labelledby="como-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="app-h">Configure APN, servidor e fuso. <span class="muted">Cada campo compara com o que está no aparelho.</span></h2>
+        <h2 id="como-h">A tela do rastreador-j16. <span class="muted">Veja e mude tudo num só lugar, com o valor atual de cada campo.</span></h2>
       </div>
       <div class="win"><picture>
         <source media="(max-width: 1023px)" srcset="img/app-configurar-phone.webp" width="900" height="820">
-        <img src="img/app-configurar.webp" alt="Aba Configurar do aplicativo, seção Rede: APN, servidor de monitoramento, fuso horário e protocolo, cada um com o valor gravado no aparelho" width="1500" height="640" loading="lazy">
+        <img src="img/app-configurar.webp" alt="Tela Configurar do programa, seção Rede: APN, servidor, fuso horário e protocolo, cada um ao lado do valor gravado no aparelho" width="1500" height="640" loading="lazy">
       </picture></div>
       <ul class="rows only-phone">
         <li><span class="rows__name">Básico<small>Intervalos de envio e ignição.</small></span></li>
-        <li><span class="rows__name">Rede<small>APN, servidor, fuso e protocolo da plataforma.</small></span></li>
-        <li><span class="rows__name">Alarmes<small>Alarmes de vibração, bateria, movimento e ignição.</small></span></li>
+        <li><span class="rows__name">Rede<small>APN, servidor, fuso e plataforma.</small></span></li>
+        <li><span class="rows__name">Alarmes<small>Vibração, bateria, movimento e ignição.</small></span></li>
       </ul>
     </div>
   </section>
@@ -141,31 +178,31 @@
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="recursos-h">Recursos do configurador. <span class="muted">Lê, confere, grava e repete em lote.</span></h2>
+          <h2 id="recursos-h">Recursos do programa. <span class="muted">Simples de usar e seguro por padrão.</span></h2>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
-            <h3>Acha o rastreador pela porta USB</h3>
-            <p>Reconhece o J16 pelo VID:PID e pelo número da interface, sem você digitar COM3 nem ttyUSB0.</p>
-            <div class="panel"><img class="frame__img" src="img/f-identidade.webp" alt="Cartão Equipamento com IMEI, firmware, modem USB e protocolo lidos do aparelho" loading="lazy"></div>
+            <h3>Acha o rastreador sozinho</h3>
+            <p>Ligue o cabo USB e o programa descobre a porta certa. Você não escolhe nada.</p>
+            <div class="panel"><img class="frame__img" src="img/f-identidade.webp" alt="Cartão Equipamento com IMEI, versão do programa do aparelho, modem e protocolo, lidos do rastreador" loading="lazy"></div>
           </article>
           <article class="card card--row card--open span-6">
             <h3>Mostra só o que o rastreador informa</h3>
-            <p>O que o firmware não responde aparece como “não informado”. Nenhum valor é inventado.</p>
-            <div class="panel"><img class="frame__img" src="img/f-energia.webp" alt="Cartão Energia e tensão: alimentação presente, rastreador ligado e bateria não informada pelo firmware" loading="lazy"></div>
+            <p>Quando o aparelho não informa algo, aparece “não informado”. Nada é inventado.</p>
+            <div class="panel"><img class="frame__img" src="img/f-energia.webp" alt="Cartão Energia: alimentação presente, rastreador ligado e bateria não informada pelo aparelho" loading="lazy"></div>
           </article>
         </div>
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>Pede um clique para gravar no rastreador</h3>
-          <p>O diálogo mostra o comando exato, guarda um backup por IMEI e deixa Cancelar como botão padrão.</p>
-          <div class="panel"><img class="frame__img" src="img/f-confirmar.webp" alt="Diálogo Gravar no J16 SimCom com o que vai mudar e os botões Cancelar e Gravar no aparelho" width="1160" height="532" loading="lazy"></div>
+          <h3>Pede confirmação antes de gravar no rastreador</h3>
+          <p>Uma janela mostra o que vai mudar e guarda uma cópia da configuração antiga.</p>
+          <div class="panel"><img class="frame__img" src="img/f-confirmar.webp" alt="Janela Gravar no J16 SimCom com o que vai mudar e os botões Cancelar e Gravar no aparelho" width="1160" height="532" loading="lazy"></div>
         </article>
         <article class="card card--row card--open span-6">
-          <h3>Configura vários rastreadores em sequência</h3>
-          <p>Monte um modelo, grave em cada rastreador e exporte a tabela do lote em CSV.</p>
-          <div class="panel"><img class="frame__img" src="img/f-lote.webp" alt="Aba Lote com o modelo de configuração e a tabela de aparelhos já processados" loading="lazy"></div>
+          <h3>Configura vários rastreadores de uma vez</h3>
+          <p>Monte um modelo, aplique em cada rastreador e salve a lista numa planilha.</p>
+          <div class="panel"><img class="frame__img" src="img/f-lote.webp" alt="Tela Lote com o modelo de configuração e a lista de aparelhos já processados" loading="lazy"></div>
         </article>
       </div>
     </div>
@@ -174,48 +211,39 @@
   <section class="section ground-inverse" id="seguranca" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="seguranca-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="seguranca-h">Gravação no rastreador só com confirmação. <span class="muted">Relé e reinício ganham aviso próprio.</span></h2>
+        <h2 id="seguranca-h">Segurança no rastreador: nada é gravado sem o seu clique. <span class="muted">Ações maiores ganham um aviso próprio.</span></h2>
       </div>
       <div class="grid grid--top fill">
         <ul class="rows span-6">
-          <li><span class="rows__name">Leitura<small><code>AT^GT_CM=STATUS#</code></small><p>Só consulta. Roda direto, sem diálogo.</p></span></li>
-          <li><span class="rows__name">Escrita<small><code>AT^GT_CM=TIMER,50,3600#</code></small><p>Muda a configuração. Pede o seu clique.</p></span></li>
-          <li><span class="rows__name">Reinicia o aparelho<small><code>AT^GT_CM=RESET#</code></small><p>Pede o clique e avisa que o aparelho vai reiniciar.</p></span></li>
-          <li><span class="rows__name">Crítico<small><code>AT^GT_CM=RELAY,1#</code></small><p>Relé, formatação e restauração de fábrica. Só com confirmação explícita.</p></span></li>
+          <li><span class="rows__name">Só ler<p>Consulta dados do aparelho. Roda direto, sem janela.</p></span></li>
+          <li><span class="rows__name">Mudar um ajuste<p>Altera a configuração. Pede o seu clique.</p></span></li>
+          <li><span class="rows__name">Reiniciar<p>Pede o clique e avisa que o aparelho vai reiniciar.</p></span></li>
+          <li><span class="rows__name">Ação crítica<p>Relé, apagar e restaurar de fábrica. Só com confirmação extra.</p></span></li>
         </ul>
         <div class="span-6 start-7">
-          <div class="panel"><img src="img/f-simcom.webp" alt="Aba Configurar SimCom: intervalo com ignição ligada marcado, valor no aparelho 60 e aviso de que vai mudar" width="900" height="640" loading="lazy"></div>
+          <div class="panel"><img src="img/f-simcom.webp" alt="Tela Configurar do J16 SimCom: intervalo com ignição ligada marcado, valor atual 60 e aviso de que vai mudar" width="900" height="640" loading="lazy"></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="protocolos" aria-labelledby="protocolos-h">
+  <section class="section" id="tecnologias" aria-labelledby="tecnologias-h">
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5">
           <div class="section-head">
-            <h2 id="protocolos-h">Dois protocolos no mesmo J16.</h2>
-            <p>O J16 vem com módulo Quectel EG915U ou SimCom A7670SA. O app fala texto <code>AT^GT_CM</code> com o primeiro e o protocolo binário ATYS com o segundo.</p>
+            <h2 id="tecnologias-h">Tecnologias do rastreador-j16. <span class="muted">Tudo aberto e gratuito.</span></h2>
           </div>
           <ul class="rows">
-            <li><span class="rows__name">Quectel EG915U<small>Texto <code>AT^GT_CM=COMANDO#</code>, um comando por linha.</small></span></li>
-            <li><span class="rows__name">SimCom A7670SA<small>Quadros binários ATYS; o app só monta as gravações que conhece.</small></span></li>
-            <li><span class="rows__name">SIMCom A7665SA<small>Modem AT puro, sem protocolo próprio de rastreador.</small></span></li>
+            <li><span class="rows__name"><img class="ic" src="assets/icons/python.svg" alt="">Python<small>A linguagem em que o programa é escrito.</small></span></li>
+            <li><span class="rows__name"><img class="ic" src="assets/icons/qt.svg" alt="">Qt (PySide6)<small>Desenha as janelas e os botões.</small></span></li>
+            <li><span class="rows__name"><img class="ic ic-invert" src="assets/icons/ui-usb.svg" alt="">Porta USB e pySerial<small>Levam a conversa do computador até o aparelho.</small></span></li>
+            <li><span class="rows__name"><img class="ic ic-invert" src="assets/icons/ui-terminal.svg" alt="">Comandos AT<small>O idioma que o rastreador entende.</small></span></li>
+            <li><span class="rows__name"><img class="ic ic-invert" src="assets/icons/github.svg" alt="">GitHub Actions<small>Roda os testes em Linux, macOS e Windows a cada mudança.</small></span></li>
           </ul>
-          <p class="stack-4"><a class="link" href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/Dispositivos%20a%20mapear.md">Ver os aparelhos mapeados</a></p>
         </div>
         <div class="span-6 start-7">
-          <div class="panel"><div class="dg" data-diagram><script type="application/json">{
-            "layout": "hub",
-            "alt": "O configurador J16 fala AT^GT_CM com o Quectel EG915U, ATYS com o SimCom A7670SA e AT com modems SIMCom A7665SA.",
-            "center": {"label": "Configurador", "icon": "ui:sliders-horizontal"},
-            "spokes": [
-              {"label": "AT^GT_CM · Quectel EG915U", "icon": "ui:terminal"},
-              {"label": "ATYS · SimCom A7670SA", "icon": "ui:binary"},
-              {"label": "AT · SIMCom A7665SA", "icon": "ui:radio"}
-            ]
-          }</script></div></div>
+          <div class="panel"><img src="img/avancado.webp" alt="Tela Avançado do programa: lista de comandos conhecidos, cada um com o nível de confiança e o risco" width="1000" height="640" loading="lazy"></div>
         </div>
       </div>
     </div>
@@ -224,16 +252,17 @@
   <section class="section" id="instalar" aria-labelledby="instalar-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="instalar-h">Instale em Linux, macOS ou Windows. <span class="muted">Precisa de Python 3.10 ou mais novo.</span></h2>
+        <h2 id="instalar-h">Instale em Linux, macOS ou Windows. <span class="muted">Precisa do Python 3.10 ou mais novo.</span></h2>
       </div>
       <div class="grid grid--top">
         <ul class="rows span-6">
-          <li><span class="rows__name"><img class="ic" src="assets/icons/linux-tux.svg" alt="">Linux<small>Seu usuário precisa estar no grupo dialout. O ModemManager pode disputar as portas: o app avisa e não altera o sistema sozinho.</small></span></li>
-          <li><span class="rows__name"><img class="ic ic-ink" src="assets/icons/apple.svg" alt="">macOS<small>Em geral funciona sem driver. Se o modem não virar porta serial, instale o do fabricante.</small></span></li>
-          <li><span class="rows__name"><img class="ic" src="assets/icons/windows.svg" alt="">Windows<small>Instale o driver USB do fabricante do modem. O app acha a porta pelo número da interface, sem precisar de administrador.</small></span></li>
+          <li><span class="rows__name"><img class="ic" src="assets/icons/linux-tux.svg" alt="">Linux<small>Seu usuário precisa estar no grupo dialout para usar a porta USB.</small></span></li>
+          <li><span class="rows__name"><img class="ic ic-invert" src="assets/icons/apple.svg" alt="">macOS<small>Em geral funciona sem instalar mais nada.</small></span></li>
+          <li><span class="rows__name"><img class="ic" src="assets/icons/windows.svg" alt="">Windows<small>Instale antes o driver USB do fabricante do modem.</small></span></li>
+          <li><span class="rows__name">Sem rastreador à mão?<small>O último comando abre o modo demonstração, com um aparelho de mentira.</small></span></li>
         </ul>
         <div class="span-6 start-7">
-          <pre class="term" role="img" aria-label="Comandos para instalar e abrir o aplicativo em modo de demonstração"><span class="c"># Linux e macOS</span>
+          <pre class="term" role="img" aria-label="Comandos para instalar e abrir o programa em modo de demonstração"><span class="c"># Linux e macOS</span>
 git clone https://github.com/lucasmateuslid/rastreador-j16.git
 cd rastreador-j16
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
@@ -252,17 +281,17 @@ rastreador-j16 --demo</pre>
 
   <section class="section" id="perguntas" aria-labelledby="perguntas-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="perguntas-h">FAQ do rastreador-j16. <span class="muted">Aparelhos, gravação e dados.</span></h2></div>
+      <div class="section-head"><h2 id="perguntas-h">FAQ do rastreador-j16. <span class="muted">As dúvidas mais comuns.</span></h2></div>
       <div class="grid">
         <div class="faq span-6">
-          <details open><summary>Quais aparelhos funcionam?</summary><p>O J16 com módulo Quectel EG915U ou SimCom A7670SA, e a leitura de modems como o SIMCom A7665SA e o EC33.</p></details>
-          <details open><summary>Preciso de um rastreador para testar?</summary><p>Não. A opção <code>--demo</code> abre o app com um aparelho fictício, sem porta serial.</p></details>
-          <details open><summary>Ele grava algo sozinho?</summary><p>Não. Toda gravação espera o seu clique e é conferida por uma nova leitura.</p></details>
+          <details open><summary>Preciso de um rastreador para testar?</summary><p>Não. O modo demonstração abre o programa com um aparelho de mentira.</p></details>
+          <details open><summary>O programa grava algo sozinho?</summary><p>Não. Toda gravação espera o seu clique e depois é conferida com uma nova leitura.</p></details>
+          <details open><summary>Meus dados vão para a internet?</summary><p>Não. Tudo fica no seu computador. O programa só conversa com o aparelho pelo cabo USB.</p></details>
         </div>
         <div class="faq span-6">
-          <details open><summary>Ele depende do programa do fabricante?</summary><p>Não. Fala direto com o aparelho pela porta serial. Comando ainda não testado em hardware real aparece como “inferido”.</p></details>
-          <details open><summary>Funciona no Windows e no macOS?</summary><p>O CI roda os testes nos três sistemas, mas o app só foi usado com um rastreador plugado no Linux. Se testar no seu, conte numa issue.</p></details>
-          <details open><summary>Posso ajudar com um aparelho novo?</summary><p>Pode. Rode <code>tools/probe_ports.py</code>, que só lê, e abra a issue “Aparelho novo”, sem IMEI, ICCID nem APN.</p></details>
+          <details open><summary>Quanto custa?</summary><p>Nada. A licença MIT deixa usar, copiar e mudar o programa.</p></details>
+          <details open><summary>Funciona no Windows e no macOS?</summary><p>Os testes automáticos passam nos três sistemas, mas só usei um rastreador de verdade no Linux. Se testar no seu, conte numa issue.</p></details>
+          <details open><summary>Tenho outro modelo. Posso ajudar?</summary><p>Pode. Rode <code>tools/probe_ports.py</code>, que só lê, e abra a issue “Aparelho novo”, sem IMEI, ICCID nem APN.</p></details>
         </div>
       </div>
     </div>
@@ -271,24 +300,17 @@ rastreador-j16 --demo</pre>
   <section class="section statement" id="aberto" aria-labelledby="aberto-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="aberto-h">Código aberto e testado. <span class="muted">Licença MIT, sem conta e sem nuvem.</span></h2>
+        <h2 id="aberto-h">Código aberto e testado. <span class="muted">Grátis, sem conta e sem nuvem.</span></h2>
       </div>
       <div class="grid" data-moment="counter-rolls">
         <div class="span-3"><p class="t-stat">95</p><p class="t-small muted">testes automáticos</p></div>
-        <div class="span-3"><p class="t-stat">34</p><p class="t-small muted">comandos no catálogo</p></div>
-        <div class="span-3"><p class="t-stat">3</p><p class="t-small muted">sistemas testados no CI</p></div>
-        <div class="span-3"><p class="t-stat">2</p><p class="t-small muted">protocolos do J16</p></div>
+        <div class="span-3"><p class="t-stat">34</p><p class="t-small muted">comandos conhecidos</p></div>
+        <div class="span-3"><p class="t-stat">3</p><p class="t-small muted">sistemas testados</p></div>
+        <div class="span-3"><p class="t-stat">2</p><p class="t-small muted">versões do J16 funcionando</p></div>
       </div>
-      <div class="grid grid--top" style="margin-top: var(--s-6)">
-        <div class="span-5 stack-4">
-          <h3>O que ainda falta testar</h3>
-          <p><a class="link" href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md">Ler como contribuir</a></p>
-        </div>
-        <ul class="rows span-6 start-7">
-          <li><span class="rows__name">Windows e macOS<small>Só o CI passou nos dois; falta usar com um rastreador plugado.</small></span></li>
-          <li><span class="rows__name">Gravar APN e servidor no J16 SimCom<small>Intervalos e porta já foram gravados; APN e servidor não.</small></span></li>
-          <li><span class="rows__name">Gravação nos modelos EC33 e parentes<small>A leitura funciona; a escrita não foi mapeada.</small></span></li>
-        </ul>
+      <div class="grid" style="margin-top: var(--s-6)">
+        <article class="card span-6"><h3>Quero usar</h3><p>Instale, abra a demonstração e depois conecte o seu rastreador.</p><a class="card__link" href="#instalar">Ver como instalar</a></article>
+        <article class="card span-6"><h3>Quero ajudar</h3><p>Tem um J16 ULTRA, DT16C ou C16? Ajude a mapear o seu modelo.</p><a class="card__link" href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md">Ler como contribuir</a></article>
       </div>
     </div>
   </section>
@@ -298,7 +320,7 @@ rastreador-j16 --demo</pre>
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
-        <div><h2 id="close-h">Ajude a mapear o próximo aparelho.</h2><p class="t-lead">O código é MIT e as issues estão abertas.</p></div>
+        <div><h2 id="close-h">Ajude a incluir o seu modelo.</h2><p class="t-lead">O código é aberto e as issues estão abertas.</p></div>
         <a class="btn btn--primary" href="https://github.com/lucasmateuslid/rastreador-j16">Ver no GitHub<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
       <p class="close__word" aria-hidden="true">rastreador-j16</p>
@@ -307,16 +329,16 @@ rastreador-j16 --demo</pre>
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>rastreador-j16</a>
-          <p class="footer__lede">Configurador e bancada de testes para rastreadores GPS J16, em código aberto.</p>
+          <p class="footer__lede">Programa grátis e aberto para configurar e testar rastreadores GPS J16.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Produto</h3><ul><li><a href="#recursos">Recursos</a></li><li><a href="#seguranca">Segurança</a></li><li><a href="#protocolos">Protocolos</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Usar</h3><ul><li><a href="#instalar">Instalar</a></li><li><a href="#perguntas">Perguntas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Produto</h3><ul><li><a href="#aparelhos">Aparelhos</a></li><li><a href="#recursos">Recursos</a></li><li><a href="#seguranca">Segurança</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Usar</h3><ul><li><a href="#tecnologias">Tecnologias</a></li><li><a href="#instalar">Instalar</a></li><li><a href="#perguntas">Perguntas</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Projeto</h3><ul><li><a href="https://github.com/lucasmateuslid/rastreador-j16">Código no GitHub</a></li><li><a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md">Contribuir</a></li><li><a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/LICENSE">Licença MIT</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Comunidade</h3><ul><li><a href="https://github.com/lucasmateuslid/rastreador-j16/issues">Issues</a></li><li><a href="https://github.com/lucasmateuslid/rastreador-j16/discussions">Discussões</a></li><li><a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/SECURITY.md">Segurança</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Contribuidores do projeto rastreador-j16</span>
-        <span>Os nomes Linux, Apple e Windows são marcas de seus donos.</span>
+        <span>Projeto independente. Os nomes citados são de seus donos.</span>
       </div>
     </div>
   </div>
