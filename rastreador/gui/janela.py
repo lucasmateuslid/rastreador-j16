@@ -322,11 +322,12 @@ class Janela(QMainWindow):
         if estado == "conectado" and "lote" in self.paginas: self.paginas["lote"].ao_conectou()
         if estado in ("desconectado", "erro") and "lote" in self.paginas: self.paginas["lote"].ao_desconectou()
         rot = {"desconectado": ("○ Desconectado", "mu"), "procurando": ("◌ Procurando aparelho…", "wn"), "conectando": ("◌ Conectando…", "wn"),
-               "conectado": ("● Conectado", "ok"), "reiniciando": ("◌ Reiniciando…", "wn"), "erro": ("● Erro de conexão", "bad")}[estado]
+               "conectado": ("● Conectado", "ok"), "reiniciando": ("◌ Reiniciando…", "wn"), "reconectando": ("◌ Reconectando…", "wn"), "erro": ("● Erro de conexão", "bad")}[estado]
         self.s_conexao.setText(rot[0]); self.s_conexao.setStyleSheet(f"color:{T.cor(self.tema, rot[1])};font-weight:600")
         if estado == "conectado":
             self.banner.hide(); self.motivo = ""; self.s_msg.setText(f"{detalhe} · 115200 8N1")
         elif estado == "erro": self._erro_conexao(detalhe)
+        elif estado == "reconectando": self.mostrar_banner(f"A conexão caiu. Tentando reconectar sozinho por até 90 s ({self.mascara(detalhe)}).", "wn")
         elif estado == "reiniciando": self.mostrar_banner("O aparelho está reiniciando (cerca de 30 s). O app reconecta sozinho e confere o IMEI.", "inf")
         elif estado == "desconectado" and detalhe: self.motivo = detalhe; self.mostrar_banner(detalhe, "wn")
         for b in self.b_conectado: b.setEnabled(self.conectado and not self.ocupado)

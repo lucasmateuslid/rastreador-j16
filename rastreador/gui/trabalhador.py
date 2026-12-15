@@ -19,12 +19,14 @@ from ..leitura import ORDEM, Estado, ler_tudo
 from ..transport import Desconectado, Enlace, Evento
 
 TEMPO_MAX_REINICIO = 90.0
+QUEDAS_MAX = 4                  # quedas seguidas dentro da janela abaixo: depois disso a reconexão automática para
+JANELA_QUEDAS = 300.0
 
 
 class Trabalhador(QObject):
     evento = Signal(object)            # Evento (tx/rx/nmea/sistema)
     estado = Signal(object)            # Estado (após ler tudo)
-    conexao = Signal(str, str)         # estado: desconectado|procurando|conectando|conectado|reiniciando|erro ; detalhe
+    conexao = Signal(str, str)         # estado: desconectado|procurando|conectando|conectado|reiniciando|reconectando|erro ; detalhe
     resposta = Signal(str, list)       # texto enviado, linhas
     varredura = Signal(object)         # list[Sonda]
     progresso = Signal(str, int, int)
@@ -53,12 +55,23 @@ class Trabalhador(QObject):
         self._perfil = "j16"
         self._ultima_atys = None
         self._mudo = False                 # leituras internas não vão para o log do usuário
+        self._cancelar_religar = False     # o usuário mandou desconectar: nada de reconectar sozinho
+        self._quedas: list[float] = []
 
     # ---- API usada pela interface (thread da GUI)
     def iniciar(self) -> None:
         self._thread.start()
 
     def pedir(self, *job) -> None:
+        if job and job[0] == "desconectar":
+            # Não espera a fila: um job longo (leitura, lote) seguraria a porta aberta depois do clique.
+            self._cancelar_religar = True
+            enlace = self._enlace
+            if enlace is not None:
+                try:
+                    enlace.fechar()
+                except Exception:
+                    pass
         self._fila.put(job)
 
     def parar(self) -> None:
@@ -94,8 +107,28 @@ class Trabalhador(QObject):
                 self.gps.emit(self._acum.estado)
 
     def _perdeu(self, detalhe: str) -> None:
+        religar = self._perfil == "j16" and self._chave is not None and not self._cancelar_religar
+        if self._cancelar_religar:             # a porta foi fechada pelo clique em Desconectar, não por queda
+            self._fechar()
+            self.conexao.emit("desconectado", "desconectado pelo usuário")
+            return
         self._fechar()
-        self.conexao.emit("desconectado", f"conexão perdida: {detalhe}")
+        agora = time.time()
+        self._quedas = [t for t in self._quedas if agora - t < JANELA_QUEDAS] + [agora]
+        if not religar:
+            self.conexao.emit("desconectado", f"conexão perdida: {detalhe}")
+        elif len(self._quedas) > QUEDAS_MAX:
+            self.conexao.emit("desconectado", f"A conexão caiu {len(self._quedas)} vezes em {int(JANELA_QUEDAS // 60)} minutos; a reconexão automática parou. "
+                                              "Troque o cabo ou a porta USB e clique em Conectar.")
+        else:
+            try:
+                self._reconectar([], queda=detalhe)
+            except Desconectado:
+                self._fechar()
+                self.conexao.emit("desconectado", "a conexão caiu de novo durante a reconexão")
+            except Exception as e:             # nunca matar a thread
+                self._fechar()
+                self.conexao.emit("desconectado", f"conexão perdida: {detalhe} ({type(e).__name__})")
 
     def _fechar(self) -> None:
         if self._enlace is not None:
@@ -108,6 +141,7 @@ class Trabalhador(QObject):
 
     # ---- jobs
     def _job_varrer(self) -> None:
+        self._cancelar_religar = False
         self.conexao.emit("procurando", "")
         for tentativa in range(4):
             if self._demo:
@@ -156,6 +190,7 @@ class Trabalhador(QObject):
     def _job_porta(self, dispositivo: str) -> None:
         """Conecta numa porta escolhida pelo usuário (sem sondar as outras)."""
         chave = None
+        self._cancelar_religar = False
         if not self._demo:
             for p in ports.listar():
                 if p.dispositivo == dispositivo:
@@ -290,6 +325,7 @@ class Trabalhador(QObject):
 
     def _job_desconectar(self) -> None:
         self._fechar()
+        self._quedas.clear()
         self.conexao.emit("desconectado", "desconectado pelo usuário")
 
     def _job_checar(self) -> None:
@@ -391,14 +427,20 @@ class Trabalhador(QObject):
         else:
             self.teste.emit("timer", False, f"Gravação {'ok' if ok1 else 'NÃO confirmada'}; restauração {'ok' if ok2 else 'NÃO confirmada'}. Valor original era {orig[0]},{orig[1]}.")
 
-    def _reconectar(self, conferir: list[str]) -> None:
-        """Depois de gravar algo que reinicia: espera a USB voltar (mesmo VID:PID/interface, não o mesmo nome de porta)."""
+    def _reconectar(self, conferir: list[str], queda: str = "") -> None:
+        """Depois de gravar algo que reinicia (ou de uma queda): espera a USB voltar (mesmo VID:PID/interface, não o mesmo nome de porta)."""
         imei = self._ultimo.imei if self._ultimo else None
         chave = self._chave
         self._fechar()
-        self.conexao.emit("reiniciando", "aguardando o aparelho voltar (cerca de 30 s)")
+        if queda:
+            self.conexao.emit("reconectando", f"a conexão caiu ({queda}); tentando reconectar")
+        else:
+            self.conexao.emit("reiniciando", "aguardando o aparelho voltar (cerca de 30 s)")
         fim = time.time() + TEMPO_MAX_REINICIO
         while time.time() < fim:
+            if self._cancelar_religar:
+                self.conexao.emit("desconectado", "desconectado pelo usuário")
+                return
             time.sleep(2.0)
             if self._demo:
                 self._job_conectar("DEMO", chave, ler=False)
@@ -412,7 +454,7 @@ class Trabalhador(QObject):
             self._job_conectar(s.porta.dispositivo, chave, ler=False)
             break
         else:
-            self.conexao.emit("desconectado", "o aparelho não voltou em 90 s")
+            self.conexao.emit("desconectado", "o aparelho não voltou em 90 s" if not queda else "o aparelho não voltou em 90 s. Confira o cabo e clique em Conectar.")
             return
         if not self._j16:
             return

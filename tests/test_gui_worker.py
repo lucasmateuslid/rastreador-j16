@@ -678,3 +678,87 @@ class ConfigurarSimcomATYS(unittest.TestCase):
 def Janela_(t):
     from rastreador.gui.janela import Janela
     return Janela(t, demo=True)
+
+
+@unittest.skipUnless(TEM_QT, "PySide6 não instalado")
+class QuedaDeConexao(unittest.TestCase):
+    """Aparelho que cai sozinho volta sozinho; Desconectar solta a porta na hora e ninguém religa depois."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def esperar(self, cond, tempo=10.0):
+        fim = time.time() + tempo
+        while time.time() < fim and not cond():
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.app.processEvents()
+        return cond()
+
+    def conectado(self):
+        t = Trabalhador(demo.EnlaceDemo)
+        self.conex = []
+        t.conexao.connect(lambda s, d: self.conex.append(s))
+        t.iniciar()
+        t.pedir("varrer")
+        self.assertTrue(self.esperar(lambda: "conectado" in self.conex))
+        return t
+
+    def test_queda_inesperada_reconecta_sozinha(self):
+        t = self.conectado()
+        t._enlace._aberta = False                         # o USB some no meio da conversa
+        t.pedir("ler")
+        self.assertTrue(self.esperar(lambda: self.conex.count("conectado") == 2, 15))
+        self.assertIn("reconectando", self.conex)
+        self.assertTrue(t._enlace.aberta)
+        t.parar()
+
+    def test_desconectar_solta_a_porta_antes_da_fila_e_nao_religa(self):
+        t = self.conectado()
+        enlace = t._enlace
+        t.pedir("desconectar")
+        self.assertFalse(enlace.aberta)                   # solta já no clique, sem esperar o trabalhador
+        self.assertTrue(self.esperar(lambda: self.conex[-1] == "desconectado"))
+        time.sleep(0.3); self.app.processEvents()
+        self.assertEqual(self.conex.count("conectado"), 1)
+        self.assertNotIn("reconectando", self.conex)
+        t.parar()
+
+    def test_quedas_demais_param_a_reconexao_automatica(self):
+        from rastreador.gui import trabalhador as tb
+        t = self.conectado()
+        t._quedas = [time.time()] * tb.QUEDAS_MAX
+        t._enlace._aberta = False
+        t.pedir("ler")
+        self.assertTrue(self.esperar(lambda: self.conex[-1] == "desconectado"))
+        self.assertNotIn("reconectando", self.conex)
+        t.parar()
+
+
+class EnlaceSoltaAPorta(unittest.TestCase):
+    def test_queda_do_aparelho_libera_a_porta_sem_esperar_o_fechar(self):
+        import serial
+        from rastreador import transport
+
+        class Falsa:
+            is_open = True; fd = None
+            def __init__(self, *a, **k): self.fechada = False
+            def read(self, n): raise OSError("device disconnected")
+            def write(self, b): raise OSError("device disconnected")
+            def close(self): self.fechada = True; self.is_open = False
+
+        criadas = []
+        original = transport.serial.Serial
+        transport.serial.Serial = lambda *a, **k: criadas.append(Falsa()) or criadas[-1]
+        try:
+            e = transport.Enlace("/dev/ttyFALSA")
+            e.abrir()
+            fim = time.time() + 3
+            while time.time() < fim and not criadas[0].fechada:
+                time.sleep(0.01)
+            self.assertTrue(criadas[0].fechada)           # o leitor soltou a porta sozinho
+            self.assertFalse(e.aberta)
+            e.fechar(); e.fechar()                        # fechar de novo não quebra
+        finally:
+            transport.serial.Serial = original

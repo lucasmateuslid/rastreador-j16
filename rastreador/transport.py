@@ -61,20 +61,39 @@ class Enlace:
         self._registra("sistema", f"aberta {self.dispositivo} a {self.baud} bps")
 
     def fechar(self) -> None:
+        """Solta a porta já e de vez (vale também se o aparelho sumiu); pode ser chamado de qualquer thread e mais de uma vez."""
         self._parar.set()
-        if self._thread:
+        ser, self._ser = self._ser, None
+        if ser is None:
+            return
+        if self._thread and self._thread is not threading.current_thread():
             self._thread.join(timeout=1)
-        if self._ser:
+        self._soltar(ser)
+        self._registra("sistema", "porta fechada")
+
+    @staticmethod
+    def _soltar(ser: serial.Serial) -> None:
+        """Fecha o descritor e libera a trava exclusiva, mesmo se o close() do pyserial falhar."""
+        try:
+            ser.close()
+        except Exception:
+            pass
+        fd = getattr(ser, "fd", None)
+        if fd is not None and os.name == "posix":
             try:
-                self._ser.close()
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_UN)
             except Exception:
                 pass
-        self._ser = None
-        self._registra("sistema", "porta fechada")
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
     @property
     def aberta(self) -> bool:
-        return bool(self._ser and self._ser.is_open and self._thread and self._thread.is_alive())
+        ser = self._ser
+        return bool(ser and ser.is_open and self._thread and self._thread.is_alive())
 
     # ---- log
     def _registra(self, tipo: str, texto: str) -> None:
@@ -93,11 +112,17 @@ class Enlace:
     def _ler(self) -> None:
         buf = b""
         while not self._parar.is_set():
+            ser = self._ser
             try:
-                dados = self._ser.read(512) if self._ser else b""
-            except (serial.SerialException, OSError):
+                dados = ser.read(512) if ser else b""
+            except (serial.SerialException, OSError, TypeError, ValueError):
+                if self._parar.is_set():          # fechada de propósito: não é queda
+                    return
                 self._registra("sistema", "porta desconectada (o aparelho pode estar reiniciando)")
                 self._parar.set()
+                if ser is not None and ser is self._ser:      # o aparelho sumiu: não deixa a porta presa até alguém mandar fechar
+                    self._ser = None
+                    self._soltar(ser)
                 return
             if not dados:
                 continue
@@ -127,9 +152,12 @@ class Enlace:
             while not self._fila.empty():
                 self._fila.get_nowait()
             self._registra("tx", comando)
+            ser = self._ser
+            if ser is None:
+                raise Desconectado(self.dispositivo)
             try:
-                self._ser.write(comando.encode("ascii") + EOL)
-            except (serial.SerialException, OSError) as e:
+                ser.write(comando.encode("ascii") + EOL)
+            except (serial.SerialException, OSError, TypeError, ValueError) as e:
                 raise Desconectado(str(e)) from e
             linhas: list[str] = []
             fim = time.time() + timeout
