@@ -52,7 +52,7 @@ class PaginaLote(QScrollArea):
         # ---- ações (duas linhas: não estoura em janela estreita)
         barra = QHBoxLayout(); barra.setSpacing(8); opcoes = QHBoxLayout(); opcoes.setSpacing(16)
         self.b_ler = QPushButton("Ler este aparelho"); self.b_ler.clicked.connect(self._ler)
-        self.b_gravar = QPushButton("Gravar modelo neste aparelho"); self.b_gravar.setObjectName("primario"); self.b_gravar.clicked.connect(self._gravar)
+        self.b_gravar = QPushButton("Gravar modelo neste aparelho"); self.b_gravar.setProperty("primario", True); self.b_gravar.clicked.connect(self._gravar)
         self.k_semperguntar = QCheckBox("Não pedir confirmação de novo nesta sessão")
         self.k_semperguntar.setToolTip("Cada gravação continua sendo um clique seu, mas sem a janela de confirmação. Vale só até fechar o app.")
         self.k_autocfg = QCheckBox("Configurar automaticamente ao conectar")

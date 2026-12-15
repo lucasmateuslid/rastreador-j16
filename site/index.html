@@ -49,9 +49,11 @@
 main > section.lp.lp-sec { height: auto; min-height: 0; display: block; padding: 112px 0; }
 main > section.lp.lp-sec > .wrap { height: auto; display: block; }
 @media (max-width: 639px) { main > section.lp.lp-sec { padding: 68px 0; } }
-.lp-head { text-align: center; max-width: 760px; margin: 0 auto 56px; }
+.lp-head { max-width: 700px; margin: 0 0 52px; }
+.lp-head--c { text-align: center; margin-inline: auto; }
+.lp-head--c p { margin-inline: auto; }
 .lp-head h2 { margin: 0 0 14px; text-wrap: balance; }
-.lp-head p { margin: 0; color: var(--muted); font-size: var(--t-lead); text-wrap: balance; }
+.lp-head p { margin: 0; color: var(--muted); font-size: var(--t-lead); text-wrap: pretty; max-width: 56ch; }
 .lp-eyebrow { display: inline-block; margin-bottom: 14px; font-size: var(--t-small); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .ground-inverse .lp-eyebrow { color: var(--accent); }
 .lp-blue { color: var(--accent); }
@@ -63,28 +65,33 @@ main > section.lp.lp-hero { height: auto; min-height: 0; display: block; positio
     radial-gradient(40% 40% at 90% 30%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 70%),
     linear-gradient(#fff 55%, var(--surface)); }
 main > section.lp.lp-hero > .wrap { height: auto; display: block; }
-.lp-hero__c { display: grid; justify-items: center; text-align: center; gap: 20px; max-width: 920px; margin: 0 auto; }
-.lp-hero h1 { margin: 0; max-width: 17ch; text-wrap: balance; }
+.lp-herogrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+.lp-hero__c { display: grid; justify-items: start; text-align: left; gap: 22px; }
+.lp-note { position: relative; display: inline-block; margin-top: 8px; padding: 10px 16px; background: #fff3c4; color: #4a3b00; border-radius: 4px; font-weight: 700; font-size: var(--t-small); transform: rotate(-2.2deg); box-shadow: 0 6px 16px -8px rgba(60,40,0,.45); }
+.lp-note svg { position: absolute; left: 100%; top: 50%; width: 92px; height: 46px; margin-left: 6px; color: var(--ink); overflow: visible; }
+@media (max-width: 1000px) { .lp-herogrid { grid-template-columns: 1fr; gap: 28px; } .lp-note svg { display: none; } }
+.lp-hero h1 { margin: 0; max-width: 14ch; text-wrap: balance; }
 .lp-hero h1 em { font-style: normal; color: var(--accent); }
 .lp-hero__lead { margin: 0; max-width: 56ch; color: var(--muted); font-size: var(--t-lead); }
 .lp-pill { display: inline-flex; align-items: center; gap: 10px; padding: 7px 16px 7px 8px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-size: var(--t-small); font-weight: 600; text-decoration: none; color: var(--ink); }
 .lp-pill b { background: var(--accent); color: #fff; border-radius: 99px; padding: 2px 10px; font-weight: 700; }
-.lp-stage { position: relative; isolation: isolate; width: min(1080px, 100%); margin: 64px auto 0; }
+.lp-stage { position: relative; isolation: isolate; width: 100%; margin: 0; }
 .lp-stage::before { content: ""; position: absolute; inset: 6% -8% -12%; z-index: -1; background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 26%, transparent), transparent); filter: blur(34px); }
-.lp-win { max-height: 600px; overflow: hidden; border-radius: 16px 16px 0 0; border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-bottom: 0; background: #fff;
+.lp-win { max-height: 520px; overflow: hidden; border-radius: 16px 16px 0 0; border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-bottom: 0; background: #fff;
   box-shadow: 0 50px 90px -34px rgba(10,60,160,.45), 0 10px 30px rgba(10,30,80,.10);
   -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent); mask-image: linear-gradient(to bottom, #000 80%, transparent); }
 .lp-win img { display: block; width: 100%; height: auto; }
 .lp-chip { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: 0 18px 40px -12px rgba(10,40,120,.28); font-size: var(--t-small); font-weight: 700; }
 .lp-chip small { display: block; font-weight: 500; color: var(--muted); }
 .lp-chip i { width: 10px; height: 10px; border-radius: 50%; background: #1fb26b; box-shadow: 0 0 0 4px rgba(31,178,107,.18); }
-.lp-chip--a { left: -30px; top: -26px; } .lp-chip--b { right: -30px; top: 52%; }
+.lp-chip--a { left: 16px; top: -22px; } .lp-chip--b { right: 16px; top: 52%; }
 @media (max-width: 1180px) { .lp-chip--a { left: 8px; } .lp-chip--b { right: 8px; } }
 @media (max-width: 760px) { .lp-chip { display: none; } .lp-win { max-height: 340px; } }
 
 /* ------------------------------------------------------------------ aparelhos */
 .lp-devices { background: var(--surface); padding: 72px 0 96px !important; }
-.lp-devices__t { text-align: center; margin: 0 0 28px; font-weight: 700; color: var(--muted); font-size: var(--t-small); letter-spacing: .08em; text-transform: uppercase; }
+.lp-devices__t { margin: 0 0 12px; }
+.lp-devices__s { margin: 0 0 32px; color: var(--muted); font-size: var(--t-lead); max-width: 56ch; }
 .lp-devgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
 .lp-dev { display: grid; gap: 6px; padding: 20px 18px; border-radius: 16px; background: #fff; border: 1px solid var(--line); transition: transform .2s var(--ease, ease), box-shadow .2s; }
 .lp-dev:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -18px rgba(10,40,120,.4); }
@@ -93,7 +100,7 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
 .lp-dev p::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #b3bccd; flex: none; }
 .lp-dev--ok p::before { background: #1fb26b; box-shadow: 0 0 0 3px rgba(31,178,107,.18); }
 .lp-dev--read p::before { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent); }
-.lp-devnote { text-align: center; margin: 26px 0 0; color: var(--muted); font-size: var(--t-small); }
+.lp-devnote { margin: 26px 0 0; color: var(--muted); font-size: var(--t-small); }
 .lp-devnote a { color: var(--accent); font-weight: 700; }
 @media (max-width: 1100px) { .lp-devgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .lp-devgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -102,6 +109,12 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
 .lp-nums { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: center; }
 .lp-nums h2 { margin: 0 0 16px; text-wrap: balance; }
 .lp-nums p { margin: 0 0 28px; color: var(--muted); font-size: var(--t-lead); max-width: 44ch; }
+.lp-oss { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 72px; }
+.lp-oss a { display: grid; gap: 6px; align-content: start; padding-top: 20px; border-top: 2px solid var(--accent); text-decoration: none; color: inherit; }
+.lp-oss b { font-size: 19px; } .lp-oss span { color: var(--muted); }
+.lp-oss a:hover b { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 900px) { .lp-oss { grid-template-columns: 1fr 1fr; margin-top: 48px; } }
+@media (max-width: 520px) { .lp-oss { grid-template-columns: 1fr; } }
 .lp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .lp-stat { padding: 30px 28px; border-radius: 18px; background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent); }
 .lp-stat .t-stat { margin: 0; font-size: clamp(48px, 5.4vw, 80px); line-height: 1; font-weight: 700; letter-spacing: -.04em; color: var(--accent); }
@@ -198,10 +211,10 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
 @media (max-width: 800px) { .lp-faq { grid-template-columns: 1fr; } }
 
 /* ------------------------------------------------------------------ chamada final e rodapé */
-.lp-cta { text-align: center; }
-.lp-cta h2 { margin: 0 auto 14px; max-width: 18ch; text-wrap: balance; }
-.lp-cta p { margin: 0 auto 32px; max-width: 48ch; color: var(--muted); font-size: var(--t-lead); }
-.lp-cta .btn-row { justify-content: center; }
+.lp-cta { text-align: left; }
+.lp-cta h2 { margin: 0 0 14px; max-width: 20ch; text-wrap: balance; }
+.lp-cta p { margin: 0 0 32px; max-width: 52ch; color: var(--muted); font-size: var(--t-lead); }
+.lp-cta .btn-row { justify-content: flex-start; }
 .lp-footer { background: #0d1322; color: #c3cde2; padding: 72px 0 36px; }
 .lp-footer a { color: inherit; text-decoration: none; } .lp-footer a:hover { color: #fff; }
 .lp-footer__g { display: grid; grid-template-columns: minmax(0, 4fr) repeat(4, minmax(0, 2fr)); gap: 32px; }
@@ -221,6 +234,7 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
     <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>rastreador-j16</a>
     <nav class="nav__links" aria-label="Principal">
       <div class="nav__item"><a class="nav__link" href="#aparelhos">Aparelhos</a></div>
+      <div class="nav__item"><a class="nav__link" href="#numeros">Open source</a></div>
       <div class="nav__item"><a class="nav__link" href="#como">Como funciona</a></div>
       <div class="nav__item"><a class="nav__link" href="#programa">O programa</a></div>
       <div class="nav__item"><a class="nav__link" href="#seguranca">Segurança</a></div>
@@ -240,19 +254,22 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
   <!-- 1. hero -->
   <section class="lp lp-hero" aria-labelledby="hero-h">
     <div class="wrap">
+      <div class="lp-herogrid">
       <div class="lp-hero__c">
-        <a class="lp-pill" href="#numeros"><b>Grátis</b><span>Código aberto, licença MIT</span></a>
+        <a class="lp-pill" href="#numeros"><b>Open source</b><span>Grátis, licença MIT</span></a>
         <h1 id="hero-h">Configure seu <em>rastreador GPS</em> pelo computador</h1>
-        <p class="lp-hero__lead">Programa para ler, ajustar e testar rastreadores J16, EC33 e parecidos. Ligue o aparelho no cabo USB e veja tudo numa janela só, em Linux, macOS ou Windows.</p>
+        <p class="lp-hero__lead">Plugou o cabo, o programa acha o aparelho. Você vê o que está gravado, muda o que quiser e só grava quando clicar. Funciona em Linux, macOS e Windows.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="https://github.com/lucasmateuslid/rastreador-j16">Ver no GitHub<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#instalar">Ver como instalar</a>
         </div>
+        <p class="lp-note">Sem comando AT na unha<svg viewBox="0 0 92 46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 30c18 12 44 10 64-8 6-5 10-10 12-16"/><path d="M64 4l14 2-3 14"/></svg></p>
       </div>
       <div class="lp-stage">
         <div class="lp-chip lp-chip--a"><i></i><span>Modo seguro<small>só leitura até você pedir</small></span></div>
         <div class="lp-chip lp-chip--b"><i></i><span>Conectado<small>porta USB achada sozinha</small></span></div>
         <div class="lp-win"><img src="img/tab-geral.webp" alt="Tela Geral do programa, com chip, rede, GPS, energia e o que fazer agora, lidos de um rastreador J16 de demonstração" width="2240" height="1400" fetchpriority="high"></div>
+      </div>
       </div>
     </div>
   </section>
@@ -260,7 +277,8 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
   <!-- 2. aparelhos -->
   <section class="lp lp-sec lp-devices" id="aparelhos" aria-labelledby="aparelhos-h">
     <div class="wrap">
-      <h2 class="lp-devices__t" id="aparelhos-h">Aparelhos compatíveis</h2>
+      <h2 class="lp-devices__t" id="aparelhos-h">Qual rastreador você tem?</h2>
+      <p class="lp-devices__s">Estes são os modelos que o programa conhece hoje.</p>
       <div class="lp-devgrid">
         <article class="lp-dev lp-dev--ok"><h3>J16 Quectel</h3><p>Testado</p></article>
         <article class="lp-dev lp-dev--ok"><h3>J16 SimCom</h3><p>Testado</p></article>
@@ -269,7 +287,7 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
         <article class="lp-dev"><h3>DT16C</h3><p>Em mapeamento</p></article>
         <article class="lp-dev"><h3>C16</h3><p>Em mapeamento</p></article>
       </div>
-      <p class="lp-devnote">“Em mapeamento” quer dizer que ainda não foi testado em aparelho real. Tem um desses? <a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md">Ajude a incluir</a>.</p>
+      <p class="lp-devnote">“Em mapeamento” quer dizer que ninguém testou em aparelho real ainda. Tem um desses na mesa? <a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md">Vem ajudar a incluir</a>.</p>
     </div>
   </section>
 
@@ -278,10 +296,10 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
     <div class="wrap">
       <div class="lp-nums">
         <div>
-          <span class="lp-eyebrow">Código aberto</span>
-          <h2 id="numeros-h">Testado, aberto e sem surpresas.</h2>
-          <p>Qualquer pessoa pode ler o código, rodar os testes e conferir o que o programa faz com o seu aparelho.</p>
-          <a class="btn btn--primary" href="https://github.com/lucasmateuslid/rastreador-j16">Ler o código</a>
+          <span class="lp-eyebrow">Projeto open source</span>
+          <h2 id="numeros-h">Open source de verdade: o código também é seu</h2>
+          <p>Licença MIT: use, copie e mude à vontade. Qualquer pessoa pode ler o código, rodar os testes e ver exatamente o que o programa manda para o aparelho. Não tem caixa-preta.</p>
+          <div class="btn-row"><a class="btn btn--primary" href="https://github.com/lucasmateuslid/rastreador-j16">Ver no GitHub</a><a class="btn btn--secondary" href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/LICENSE">Ler a licença</a></div>
         </div>
         <div class="lp-stats" data-moment="counter-rolls">
           <div class="lp-stat"><p class="t-stat">95</p><p>testes automáticos</p></div>
@@ -289,6 +307,13 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
           <div class="lp-stat"><p class="t-stat ">3</p><p>sistemas testados: Linux, macOS e Windows</p></div>
           <div class="lp-stat"><p class="t-stat ">2</p><p>versões do J16 funcionando</p></div>
         </div>
+      </div>
+    
+      <div class="lp-oss">
+        <a href="https://github.com/lucasmateuslid/rastreador-j16"><b>Ler o código</b><span>Tudo está no GitHub, com histórico de cada mudança.</span></a>
+        <a href="https://github.com/lucasmateuslid/rastreador-j16/issues/new/choose"><b>Abrir uma issue</b><span>Achou um erro ou tem um aparelho novo? Conte lá.</span></a>
+        <a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md"><b>Mandar uma melhoria</b><span>O guia mostra como rodar os testes e abrir um pull request.</span></a>
+        <a href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/SECURITY.md"><b>Avisar de uma falha</b><span>A política de segurança diz como relatar com cuidado.</span></a>
       </div>
     </div>
   </section>
@@ -298,8 +323,8 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
     <div class="wrap">
       <div class="lp-head">
         <span class="lp-eyebrow">O programa</span>
-        <h2 id="programa-h">Cuida de tudo, do cabo à gravação</h2>
-        <p>Do momento em que você liga o aparelho até conferir se a configuração pegou.</p>
+        <h2 id="programa-h">Você pluga, o programa faz o resto</h2>
+        <p>Do cabo até conferir se a configuração pegou, sem decorar nenhum comando.</p>
       </div>
       <div class="lp-grid3">
         <article class="lp-card"><span class="lp-ico" style="--i:url(assets/icons/ui-usb.svg)"></span><h3>Acha o aparelho</h3><p>Ligue o cabo USB e o programa descobre a porta certa. Você não escolhe nada.</p></article>
@@ -315,10 +340,10 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
   <!-- 5. como funciona (orbe) -->
   <section class="lp lp-sec" id="como" aria-labelledby="como-h">
     <div class="wrap">
-      <div class="lp-head">
+      <div class="lp-head lp-head--c">
         <span class="lp-eyebrow">Como funciona</span>
         <h2 id="como-h">Seis passos, sempre na mesma ordem</h2>
-        <p>Você acompanha cada um na tela e pode parar antes de gravar.</p>
+        <p>Dá para parar em qualquer um deles antes de gravar.</p>
       </div>
       <div class="lp-orbit">
         <div class="lp-steps lp-steps--l">
@@ -341,7 +366,7 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
     <div class="wrap">
       <div class="lp-head">
         <span class="lp-eyebrow">Na prática</span>
-        <h2 id="telas-h">Conheça cada tela do programa</h2>
+        <h2 id="telas-h">Um passeio pelas telas</h2>
         <p>Imagens do modo demonstração, com um aparelho de mentira.</p>
       </div>
       <div class="lp-showcase">
@@ -355,9 +380,9 @@ main > section.lp.lp-hero > .wrap { height: auto; display: block; }
         </div>
         <div>
           <div class="lp-shot" role="tabpanel" id="p-geral" aria-labelledby="t-geral"><img src="img/tab-geral.webp" alt="Tela Geral: o que está funcionando agora, o que fazer agora e a identidade do aparelho" width="2240" height="1400" loading="lazy"></div>
-          <div class="lp-shot" role="tabpanel" id="p-analise" aria-labelledby="t-analise" hidden><img src="img/tab-analise.webp" alt="Tela Análise: equipamento, energia e tensão, chip e rede lidos do aparelho" width="2240" height="1400" loading="lazy"></div>
+          <div class="lp-shot" role="tabpanel" id="p-analise" aria-labelledby="t-analise" hidden><img src="img/tab-analise.webp" alt="Tela Análise: equipamento, energia e tensão, chip e rede lidos do aparelho" width="2240" height="1520" loading="lazy"></div>
           <div class="lp-shot" role="tabpanel" id="p-config" aria-labelledby="t-config" hidden><img src="img/tab-configurar.webp" alt="Tela Configurar, seção Rede: APN, servidor, fuso horário e protocolo, cada um com o valor gravado no aparelho" width="2240" height="1400" loading="lazy"></div>
-          <div class="lp-shot" role="tabpanel" id="p-lote" aria-labelledby="t-lote" hidden><img src="img/tab-lote.webp" alt="Tela Lote: modelo de configuração e tabela dos aparelhos já processados" width="2240" height="1400" loading="lazy"></div>
+          <div class="lp-shot" role="tabpanel" id="p-lote" aria-labelledby="t-lote" hidden><img src="img/tab-lote.webp" alt="Tela Lote: modelo de configuração e tabela dos aparelhos já processados" width="2240" height="1480" loading="lazy"></div>
           <div class="lp-shot" role="tabpanel" id="p-testes" aria-labelledby="t-testes" hidden><img src="img/tab-testes.webp" alt="Tela Testes: testes só de leitura para chip e rede, GPS, servidor e energia" width="2240" height="1400" loading="lazy"></div>
           <div class="lp-shot" role="tabpanel" id="p-avancado" aria-labelledby="t-avancado" hidden><img src="img/tab-avancado.webp" alt="Tela Avançado: lista de comandos conhecidos com nível de confiança e risco" width="2240" height="1400" loading="lazy"></div>
         </div>
@@ -462,8 +487,8 @@ rastreador-j16 --demo</pre>
   <section class="lp lp-sec ground-inverse lp-cta" id="contato" aria-labelledby="close-h">
     <div class="wrap">
       <span class="lp-eyebrow">Participe</span>
-      <h2 id="close-h">Ajude a incluir o seu modelo</h2>
-      <p>Tem um J16 ULTRA, DT16C ou C16? Com o seu aparelho em mãos, dá para mapear e testar.</p>
+      <h2 id="close-h">Tem um J16 ULTRA, DT16C ou C16 aí?</h2>
+      <p>Os três estão na lista, mas ninguém testou ainda. Se um deles está na sua mesa, você pode ser quem descobre como ele funciona.</p>
       <div class="btn-row">
         <a class="btn btn--primary" href="https://github.com/lucasmateuslid/rastreador-j16">Ver no GitHub</a>
         <a class="btn btn--secondary" href="https://github.com/lucasmateuslid/rastreador-j16/blob/main/CONTRIBUTING.md">Ler como contribuir</a>

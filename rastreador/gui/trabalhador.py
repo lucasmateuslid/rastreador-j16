@@ -149,7 +149,7 @@ class Trabalhador(QObject):
             self.conexao.emit("desconectado", f"Achei um modem {modem.porta.fabricante} que responde a AT, mas nenhuma porta respondeu ao protocolo do J16 "
                                               "(AT^GT_CM). Este aparelho pode estar com outro firmware.")
         elif not sondas:
-            self.conexao.emit("desconectado", "Nenhum modem USB encontrado. Confira o cabo (precisa ser de dados) e se o aparelho está ligado.")
+            self.conexao.emit("desconectado", "Nenhum modem USB encontrado. Confira o cabo (de dados) e se o aparelho está ligado.")
         else:
             self.conexao.emit("desconectado", "Nenhum J16 respondeu em nenhuma porta. Tente escolher a porta manualmente na lista.")
 

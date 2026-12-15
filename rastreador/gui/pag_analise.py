@@ -77,7 +77,7 @@ class PaginaAnalise(QScrollArea):
 
     def _nmea(self) -> None:
         from .widgets import ConfirmarDialog
-        d = ConfirmarDialog(self.jan, "Ligar NMEA ao vivo", ["AT^GT_CM=GPSTC#"], "O aparelho passa a enviar posição continuamente nesta porta e não existe comando para parar: só reiniciando.", self.jan.mascara)
+        d = ConfirmarDialog(self.jan, "Ligar NMEA ao vivo", ["AT^GT_CM=GPSTC#"], "O aparelho passa a enviar posição o tempo todo nesta porta. Só reiniciando para parar.", self.jan.mascara)
         if d.exec() == ConfirmarDialog.DialogCode.Accepted: self.jan.trab.pedir("gpstc")
 
     def ao_tema(self) -> None:
@@ -142,7 +142,7 @@ class PaginaAnalise(QScrollArea):
                          ("GPS não informado no STATUS" if fix is None else ("Posição fixada" if fix else "Sem fix")) + (f" · {usados} satélites usados" if usados is not None else (" · este firmware não informa quantos satélites" if fix is not None else "")), linhas)
         if live and live.lat is not None: self.gps_pos.setText(f"Posição: {'oculta' if j.ocultar else f'{live.lat:.6f}, {live.lon:.6f}'}")
         elif live: self.gps_pos.setText("Posição: " + NI + " (NMEA ligado, ainda sem fix)")
-        else: self.gps_pos.setText("Posição, PRN e o desenho do céu só aparecem depois de ligar o NMEA ao vivo. O STATUS informa só quantos satélites e o sinal de cada canal.")
+        else: self.gps_pos.setText("Posição, PRN e o céu só aparecem com o NMEA ao vivo. O STATUS informa só o número de satélites e o sinal de cada canal.")
 
     def _fluxo(self, e) -> None:
         """Alimentação → rastreador → bateria. Só o que o aparelho informou; a tensão do CXZT é interpretação (rotulada)."""

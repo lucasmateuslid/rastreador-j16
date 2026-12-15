@@ -31,27 +31,27 @@ ABAS: list[tuple[str, list[tuple[str, list[Item]]]]] = [
                             Item("r_iccid", "ICCID do chip", ["iccid"], grava=False, leitura_crua=True), Item("r_cxzt", "CXZT (resumo)", ["cxzt"], grava=False, leitura_crua=True),
                             Item("r_status", "STATUS", ["status"], grava=False, leitura_crua=True)]),
         ("Envio de dados", [Item("timer", "Intervalo de envio (GPS)", ["timer"], [("t1", "ignição ligada, s"), ("t2", "ignição desligada, s")],
-                                 "Configurador oficial: T1 5–60 s e T2 5–1800 s. Este app aceita 5–18000; os aparelhos lidos aqui já tinham T2 acima de 1800 (3600 e 7200)."),
+                                 "Oficial: T1 5–60 s e T2 5–1800 s. Aqui vale até 18000: aparelhos já vieram com T2 de 3600 e 7200."),
                             Item("dormencia", "Intervalo na dormência", ["dormencia"], [("seg", "5 a 65535 s")], "Segundos entre posições com o veículo parado.")]),
         ("Apenas configuração", [Item("reset", "Reiniciar aparelho (RESET)", [], [], "A USB cai por cerca de 30 s e o app reconecta sozinho.", reinicia=True)]),
     ]),
     ("Rede", [("", [
         Item("apn", "APN", ["apn"], [("apn", "nome da rede"), ("usuario", "usuário"), ("senha", "senha")], "Gravar reinicia o aparelho (~30 s).", reinicia=True),
         Item("servidor", "Servidor de monitoramento", ["servidor"], [("slot", ["Servidor 1", "Servidor 2"]), ("host", "nome do domínio ou IP"), ("porta", "porta")],
-             "O aparelho tem dois lugares para servidor; a leitura mostra só o que está em uso. Aceita domínio ou IP. Gravar reinicia o aparelho.", reinicia=True),
-        Item("fuso", "Fuso horário (GMT)", ["fuso"], [("ew", ["E", "W"]), ("h", [str(i) for i in range(15)]), ("m", ["0", "15", "30", "45"])], "Ex.: Brasil (Brasília) = W 3 0. Gravar reinicia o aparelho.", reinicia=True),
-        Item("protocolo", "Protocolo da plataforma (GT06)", ["protocolo"], [("valor", ["0 — GT06", "1 — v1.8 (ID de 12 bytes)", "2 — v3"])], "Se a plataforma não aceitar, o aparelho some dela até voltar ao anterior.")])]),
+             "A leitura mostra só o servidor em uso. Aceita domínio ou IP. Gravar reinicia o aparelho.", reinicia=True),
+        Item("fuso", "Fuso horário (GMT)", ["fuso"], [("ew", ["E", "W"]), ("h", [str(i) for i in range(15)]), ("m", ["0", "15", "30", "45"])], "Brasil (Brasília) = W 3 0. Gravar reinicia o aparelho.", reinicia=True),
+        Item("protocolo", "Protocolo da plataforma (GT06)", ["protocolo"], [("valor", ["0 — GT06", "1 — v1.8 (ID de 12 bytes)", "2 — v3"])], "Se a plataforma não aceitar, o aparelho some até voltar ao anterior.")])]),
     ("Alarmes", [("Anti-jammer (detecta bloqueio de sinal)", [
         Item("jammer", "Anti-jammer", ["anti_jammer"], [("estado", ["OFF — desligado", "ON — ligado"]), ("modo", ["0", "1", "2"])],
-             "Para desligar, o modo é ignorado. O comando vem de manual e o significado de cada modo (0, 1, 2) não foi confirmado: leia antes e compare com o que está gravado.")]),
+             "Ao desligar, o modo é ignorado. O significado dos modos 0, 1 e 2 não foi confirmado: leia antes de gravar.")]),
         ("Somente leitura por enquanto", [
         Item("a_sos", "SOS (SOSALM)", ["sos_alarme"], grava=False, leitura_crua=True), Item("a_vel", "Velocidade (SPEED)", ["velocidade"], grava=False, leitura_crua=True),
         Item("a_energia", "Corte de energia (POWERALM)", ["energia"], grava=False, leitura_crua=True)])]),
     ("Números", [("Somente leitura por enquanto", [
         Item("n_sos", "Números de SOS", ["sos_numeros"], grava=False, leitura_crua=True), Item("n_central", "Número da central", ["central"], grava=False, leitura_crua=True)])]),
     ("Avançado", [("Muda o comportamento do veículo ou não foi confirmado", [
-        Item("corte", "Modo de corte do relé", ["corte_modo"], [("tipo", ["0 — só abaixo de 20 km/h", "1 — na hora"])], "Define QUANDO o relé corta. Informado por você, ainda não testado no aparelho."),
-        Item("heartbeat", "Heartbeat (não confirmado)", [], [("hb1", "parâmetro 1"), ("hb2", "parâmetro 2")], "Vem de um único post de fórum e não tem leitura para conferir.")])]),
+        Item("corte", "Modo de corte do relé", ["corte_modo"], [("tipo", ["0 — só abaixo de 20 km/h", "1 — na hora"])], "Define quando o relé corta. Informado por você, não testado no aparelho."),
+        Item("heartbeat", "Heartbeat (não confirmado)", [], [("hb1", "parâmetro 1"), ("hb2", "parâmetro 2")], "Vem de um único post de fórum, sem leitura para conferir.")])]),
 ]
 LARGURA = {"t1": 90, "t2": 90, "seg": 100, "porta": 90, "apn": 220, "usuario": 150, "senha": 150, "host": 260, "hb1": 120, "hb2": 120}   # campos de texto: nunca esticam pela tela toda
 ITENS = {i.chave: i for _a, grupos in ABAS for _g, itens in grupos for i in itens}
@@ -276,7 +276,7 @@ class PaginaConfig(QWidget):
         p = self.perfis[i - 1]; w = self.w["apn"]
         w["apn"].setText(p.apn); w["usuario"].setText(p.usuario); w["senha"].setText(p.senha)
         self.chk["apn"].setChecked(True)
-        self.jan.mostrar_banner(f"Perfil {p.nome} copiado para os campos. Nada foi enviado ao aparelho: clique em Definir marcados.", "inf")
+        self.jan.mostrar_banner(f"Perfil {p.nome} copiado para os campos. Nada foi enviado: clique em Definir marcados.", "inf")
 
     def _salvar_op(self) -> None:
         from PySide6.QtWidgets import QInputDialog
@@ -371,7 +371,7 @@ class PaginaConfig(QWidget):
         if ignorados: resumo.append("Ignorados (somente leitura): " + ", ".join(ignorados))
         desc = ""
         if len(cmds) > 1:
-            desc = f"Lote de {len(cmds)} comandos, enviados em sequência. " + ("O aparelho recebe todos e reinicia uma vez no fim (~30 s); o app reconecta sozinho." if any(r for _c, r in cmds) else "")
+            desc = f"Lote de {len(cmds)} comandos, enviados em sequência. " + ("O aparelho reinicia uma vez no fim (~30 s) e o app reconecta." if any(r for _c, r in cmds) else "")
         j.confirmar_e_gravar([c for c, _ in cmds], f"Gravar {len(cmds)} itens no aparelho" if len(cmds) > 1 else "Gravar no aparelho", desc, resumo, list(dict.fromkeys(conferir)))
 
     def atualizar(self) -> None:

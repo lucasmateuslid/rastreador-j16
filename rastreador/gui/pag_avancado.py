@@ -56,7 +56,7 @@ class PaginaAvancado(QWidget):
         self.risco = rotulo("digite um comando", pill="mu"); self.b_enviar = QPushButton("Enviar"); self.b_enviar.setProperty("primario", True)
         ent.addWidget(self.entrada, 1); ent.addWidget(self.risco); ent.addWidget(self.b_enviar); v.addLayout(ent)
         self.entrada.textChanged.connect(self._risco); self.entrada.returnPressed.connect(self._enviar); self.b_enviar.clicked.connect(self._enviar)
-        dica = rotulo("Leituras vão direto. Qualquer comando que grava pede um clique de confirmação mostrando o comando exato.", mu=True); dica.setWordWrap(True); v.addWidget(dica)
+        dica = rotulo("Leituras vão direto. Comando que grava pede confirmação, com o comando exato.", mu=True); dica.setWordWrap(True); v.addWidget(dica)
         return w
 
     def _risco(self) -> None:
@@ -107,7 +107,7 @@ class PaginaAvancado(QWidget):
     # ---- comandos conhecidos
     def _aba_comandos(self) -> QWidget:
         w = QWidget(objectName="raiz"); v = QVBoxLayout(w); v.setContentsMargins(16, 12, 16, 12); v.setSpacing(8)
-        v.addWidget(rotulo("Clique duas vezes num comando de leitura para executá-lo. Os que gravam ficam na página Configurar.", mu=True))
+        v.addWidget(rotulo("Duplo clique executa um comando de leitura. Os que gravam ficam em Configurar.", mu=True))
         self.arvore = QTreeWidget(); self.arvore.setHeaderLabels(["Comando", "Confiança", "Risco", "Texto"]); self.arvore.setColumnWidth(0, 330); self.arvore.setColumnWidth(1, 150)
         grupos: dict[str, QTreeWidgetItem] = {}
         for c in CATALOGO:

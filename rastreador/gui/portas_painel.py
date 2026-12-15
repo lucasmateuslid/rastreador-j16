@@ -40,14 +40,14 @@ class PortasPainel(QWidget):
         except Exception: lista = []
         self.lista.clear()
         if not lista:
-            self.resumo.setText("Nenhum modem USB encontrado. Plugue o aparelho com um cabo de DADOS e clique em Procurar aparelho."); return
+            self.resumo.setText("Nenhum modem USB encontrado. Use um cabo de dados e clique em Procurar aparelho."); return
         for p in lista: self._item(p, "ainda não testada", "mu", "info")
         self.resumo.setText(f"{lista[0].fabricante} ({lista[0].vid}:{lista[0].pid}) encontrado com {len(lista)} portas. Clique em Procurar aparelho.")
 
     def mostrar_sondas(self, sondas: list) -> None:
         self.lista.clear()
         if not sondas:
-            self.resumo.setText("Nenhum modem USB encontrado. Confira o cabo (precisa ser de dados) e se o aparelho está ligado."); return
+            self.resumo.setText("Nenhum modem USB encontrado. Confira o cabo (de dados) e se o aparelho está ligado."); return
         papeis = {"j16": ("✔ Porta do J16 — é esta que o app usa", "pr", "ok"), "at": ("Comandos AT do modem (não é a do J16)", "mu", "term"),
                   "diag": ("Diagnóstico do fabricante (ignorada)", "mu", "list"), "muda": ("Não respondeu (ignorada)", "mu", "circle")}
         ordem = {"j16": 0, "erro": 1, "at": 2, "muda": 3, "diag": 4}

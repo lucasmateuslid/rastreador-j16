@@ -62,10 +62,10 @@ def _energia(e: Estado) -> tuple[str, str]:
     return "mu", "O firmware não informou o modo de alimentação."
 
 
-TESTES = [Teste("chip", "Chip e rede", "Lê ICCID e STATUS. Confere se o chip foi lido e se os dados estão conectados.", ["iccid", "status"], _chip),
-          Teste("gps", "GPS", "Lê STATUS. Confere se há posição fixada e quantos satélites.", ["status"], _gps),
+TESTES = [Teste("chip", "Chip e rede", "Lê ICCID e STATUS e confere chip e dados.", ["iccid", "status"], _chip),
+          Teste("gps", "GPS", "Lê STATUS e confere o fix e os satélites.", ["status"], _gps),
           Teste("servidor", "Servidor e protocolo", "Lê servidor, protocolo, APN e STATUS.", ["servidor", "protocolo", "apn", "status"], _servidor),
-          Teste("energia", "Energia", "Lê STATUS. Informa se está na bateria ou na alimentação externa.", ["status"], _energia)]
+          Teste("energia", "Energia", "Lê STATUS e informa se está na bateria ou na alimentação externa.", ["status"], _energia)]
 
 
 class PaginaTestes(QScrollArea):
@@ -87,14 +87,14 @@ class PaginaTestes(QScrollArea):
         # ignição: passo a passo, lendo o STATUS em silêncio
         c_acc = Cartao("Ignição (ACC) passo a passo", "power"); v.addWidget(c_acc)
         c_acc.corpo.addWidget(self._linha("acc", "Ligar e desligar a ignição",
-                                          "Clique em Iniciar e mude a ignição (ou o fio ACC) quando o app pedir. Ele lê o STATUS sozinho a cada 2 s, sem escrever nada no aparelho.", self._acc_alternar))
+                                          "Clique em Iniciar e mude a ignição (ou o fio ACC) quando o app pedir. Lê o STATUS a cada 2 s, sem escrever nada.", self._acc_alternar))
         self.linhas["acc"][3].setText("Iniciar")
         self._acc: dict | None = None
         self.t_acc = QTimer(self); self.t_acc.setInterval(2000); self.t_acc.timeout.connect(self._acc_tic)
         # gravação
         c2 = Cartao("Teste de gravação", "bolt"); v.addWidget(c2)
         c2.corpo.addWidget(self._linha("timer", "Gravar e restaurar o intervalo de envio (TIMER)",
-                                       "Grava um valor 5 s diferente, confere, e devolve o original conferindo de novo. Nada de relé nem de reinício.", self._timer))
+                                       "Grava um valor 5 s diferente, confere e devolve o original. Sem relé nem reinício.", self._timer))
         # relé
         c3 = Cartao("Relé (bloquear e liberar o veículo)", "lock"); v.addWidget(c3)
         aviso = rotulo("Isto corta o combustível ou a ignição do veículo. Só use com o veículo parado e em local seguro.", tom="bad"); aviso.setWordWrap(True); c3.corpo.addWidget(aviso)
@@ -104,7 +104,7 @@ class PaginaTestes(QScrollArea):
         self.b_lib.clicked.connect(lambda: self._rele("relay_liberar", "Liberar veículo", "O relé volta a liberar o veículo."))
         h.addWidget(self.b_bloq); h.addWidget(self.b_lib); h.addStretch(1); c3.corpo.addLayout(h)
         jan.exige_conexao(self.b_bloq, self.b_lib)
-        self.l_rele = rotulo("Estado do relé: o aparelho não informa. Depois de enviar um comando, confirme olhando o veículo ou a bancada.", mu=True); self.l_rele.setWordWrap(True); c3.corpo.addWidget(self.l_rele)
+        self.l_rele = rotulo("O aparelho não informa o estado do relé. Confirme olhando o veículo ou a bancada.", mu=True); self.l_rele.setWordWrap(True); c3.corpo.addWidget(self.l_rele)
         self.f_obs = QWidget(); ho = QHBoxLayout(self.f_obs); ho.setContentsMargins(0, 0, 0, 0)
         self.l_obs = rotulo("", titulo=True); ho.addWidget(self.l_obs)
         b_sim = QPushButton("Sim, o relé respondeu"); b_nao = QPushButton("Não aconteceu nada")
@@ -151,11 +151,11 @@ class PaginaTestes(QScrollArea):
     def _timer(self) -> None:
         e = self.jan.estado
         if not e or not e.timer:
-            self.jan.mostrar_banner("Primeiro leia o TIMER: vá em Configurar, marque o intervalo de envio e clique em Ler marcados.", "wn"); return
+            self.jan.mostrar_banner("Leia o TIMER antes: em Configurar, marque o intervalo de envio e clique em Ler marcados.", "wn"); return
         t1, t2 = e.timer; novo = t1 + 5 if t1 + 5 <= 18000 else t1 - 5
         cmds = [montar_escrita("timer", t1=novo, t2=t2), montar_escrita("timer", t1=t1, t2=t2)]
-        d = ConfirmarDialog(self.jan, "Teste de gravação do TIMER", cmds, "Serão enviados dois comandos, nesta ordem: o primeiro muda o valor e o segundo devolve o original. "
-                            "O app confere cada um e sempre tenta restaurar, mesmo se a conferência falhar.", self.jan.mascara,
+        d = ConfirmarDialog(self.jan, "Teste de gravação do TIMER", cmds, "Dois comandos, nesta ordem: o primeiro muda o valor, o segundo devolve o original. "
+                            "O app confere cada um e tenta restaurar mesmo se a conferência falhar.", self.jan.mascara,
                             [f"Intervalo com ignição ligada: {t1} s → {novo} s → {t1} s", f"Ignição desligada: {t2} s (não muda)"])
         if d.exec() == ConfirmarDialog.DialogCode.Accepted:
             self._mostrar("timer", "mu", "Rodando…"); self.jan.trab.pedir("teste_timer")
@@ -176,7 +176,7 @@ class PaginaTestes(QScrollArea):
     def _obs(self, sim: bool) -> None:
         self.f_obs.hide()
         W.set_tom(self.l_rele, "ok" if sim else "bad")
-        self.l_rele.setText(f"Confirmado por você: {self._ult_rele} " + ("— o relé respondeu." if sim else "— nada aconteceu. Confira o modo de corte (Configurar > Avançado), a ligação do relé e se o comando é aceito por este firmware.")
+        self.l_rele.setText(f"Confirmado por você: {self._ult_rele} " + ("— o relé respondeu." if sim else "— nada aconteceu. Confira o modo de corte (Configurar > Avançado), a ligação do relé e se este firmware aceita o comando.")
                             + " (O aparelho não informa o estado do relé; isto é o que você viu.)")
 
     # ---- ignição guiada

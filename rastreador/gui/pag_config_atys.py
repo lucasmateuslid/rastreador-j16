@@ -13,8 +13,8 @@ from .widgets import NI, Cartao, ConfirmarDialog, rotulo
 
 # (chave da linha, título, [(chave ATYS, dica, largura, senha?)], texto de ajuda)
 LINHAS = [
-    ("freq", "Intervalo com ignição ligada", [("FREQ", "segundos", 90, False)], "De quantos em quantos segundos o aparelho envia a posição com a ignição ligada (5 a 3600)."),
-    ("off", "Intervalo com ignição desligada", [("ACC_OFF_FREQ", "segundos", 90, False)], "Com a ignição desligada costuma ser bem maior, para poupar bateria (5 a 65535)."),
+    ("freq", "Intervalo com ignição ligada", [("FREQ", "segundos", 90, False)], "Segundos entre envios com a ignição ligada (5 a 3600)."),
+    ("off", "Intervalo com ignição desligada", [("ACC_OFF_FREQ", "segundos", 90, False)], "Com a ignição desligada costuma ser maior, para poupar bateria (5 a 65535)."),
     ("apn", "APN da operadora", [("APN", "APN", 200, False), ("USERPPP", "usuário", 140, False), ("PWPPP", "senha (só se mudar)", 160, True)],
      "A senha do APN não pode ser lida do aparelho: ela só é enviada se você digitar uma."),
     ("srv", "Servidor de monitoramento", [("SERVIP", "domínio ou IP", 240, False), ("SERVPORT", "porta", 90, False)], "Para onde o aparelho envia a posição."),
@@ -31,8 +31,8 @@ class PaginaConfigAtys(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         w = QWidget(objectName="raiz"); self.setWidget(w)
         v = QVBoxLayout(w); v.setContentsMargins(12, 12, 12, 12); v.setSpacing(12)
-        aviso = rotulo("Este J16 usa o módulo SimCom e o protocolo ATYS. A gravação sai por quadros binários, uma chave por vez, só depois do seu clique de "
-                       "confirmação, e o app confere relendo. Aqui não há reinício nem relé. Um backup da leitura anterior é guardado antes de gravar.", mu=True)
+        aviso = rotulo("Este J16 usa SimCom e o protocolo ATYS. Cada chave é gravada por vez, só depois da sua confirmação, e o app confere relendo. "
+                       "Sem reinício nem relé. Antes de gravar, guarda um backup da leitura anterior.", mu=True)
         aviso.setWordWrap(True); v.addWidget(aviso)
         c = Cartao("Configuração do rastreador", "sliders"); v.addWidget(c)
         self.chk: dict[str, QCheckBox] = {}; self.w: dict[str, QLineEdit] = {}; self.atual: dict[str, QLabel] = {}
@@ -112,8 +112,8 @@ class PaginaConfigAtys(QScrollArea):
             if k == "PWPPP": resumo.append(f"{nome}: nova senha (não pode ser conferida)")
             else: resumo.append(f"{nome}: " + (f"{j.m_host(str(ant))} → " if ant not in (None, "") and k == "SERVIP" else f"{ant} → " if ant not in (None, "") else "") + (j.m_host(v) if k == "SERVIP" else v))
         linhas = [("Gravar senha do APN (protocolo ATYS)" if k == "PWPPP" else f"Gravar {k}={j.m_host(v) if k == 'SERVIP' else v} (protocolo ATYS)") for k, v in pares]
-        d = ConfirmarDialog(j, "Gravar no J16 SimCom", linhas, f"{len(pares)} gravação(ões) por ATYS, uma por vez, e depois o app relê para conferir. "
-                            "Alguns parâmetros podem fazer o aparelho reiniciar sozinho: se a USB cair, espere uns 30 s e reconecte.", j.mascara, resumo)
+        d = ConfirmarDialog(j, "Gravar no J16 SimCom", linhas, f"{len(pares)} gravação(ões) por ATYS, uma por vez; depois o app relê para conferir. "
+                            "Alguns parâmetros reiniciam o aparelho: se a USB cair, espere ~30 s e reconecte.", j.mascara, resumo)
         if d.exec() == ConfirmarDialog.DialogCode.Accepted:
             self.w["PWPPP"].clear()
             j.trab.pedir("gravar_atys", pares)
