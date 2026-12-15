@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+referencia/
+*.log
+dist/
+build/
+tools/mapa_*.json
+*.egg-info/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store

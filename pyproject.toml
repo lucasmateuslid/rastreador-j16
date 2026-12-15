@@ -1,0 +1,22 @@
+[project]
+name = "rastreador-j16"
+version = "0.1.0"
+description = "Configurador e bancada de testes open-source para rastreadores GPS 4G (J16 e familiares) sobre modems Quectel, SIMCom e outros"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pyserial>=3.5"]
+
+[project.scripts]
+rastreador-j16 = "rastreador.gui.app:main"
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.8"]
+dev = ["pyinstaller>=6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rastreador"]

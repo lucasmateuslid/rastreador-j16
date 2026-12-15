@@ -1,0 +1,212 @@
+{
+  "_nota": "Registro de todo modem/chip lido por este projeto. Sem IMEI/ICCID/IMSI completos (privacidade): só os 4 últimos dígitos do IMEI. Só leituras; nada foi gravado nos aparelhos.",
+  "dispositivos": [
+    {
+      "id": "quectel-eg915u-j16",
+      "fabricante": "Quectel",
+      "modelo": "EG915U",
+      "chipset": "UNISOC/ASR (plataforma Quectel EG915U, firmware QuecPython)",
+      "usb": {
+        "vid": "2c7c",
+        "pid": "0901"
+      },
+      "firmware": "EG915ULADCR06A01M08_CUG_OCPU_QPY",
+      "imei_final": "7874",
+      "firmware_j16": "TrackerKing_J16_EG915V3.0_20250517",
+      "lido_em": "2026-12-14 (lido de novo com o aparelho reconectado)",
+      "portas_por_interface": {
+        "2": {
+          "papel": "AT padrão do modem",
+          "obs": "AT^GT_CM responde +CME ERROR: 58"
+        },
+        "3": {
+          "papel": "muda"
+        },
+        "4": {
+          "papel": "muda"
+        },
+        "5": {
+          "papel": "binário/diag (fala sozinha)"
+        },
+        "6": {
+          "papel": "binário/diag (fala sozinha; texto de log GS port change)"
+        },
+        "7": {
+          "papel": "não aberta: ocupada (Device or resource busy)",
+          "obs": "provável NMEA/GPS segurada pelo ModemManager; não confirmado"
+        },
+        "32": {
+          "papel": "J16 (AT^GT_CM=...#, CRLF)",
+          "obs": "interface do QuecPython; é a única que responde ao protocolo J16"
+        }
+      },
+      "estado_lido": {
+        "protocolo_plataforma": "GT06SEL=0 (GT06)",
+        "timer": "45 s (ignição ligada) / 3600 s (desligada)",
+        "fuso": "GMT W3",
+        "status": "Charging; NW: No Sim; GPS UNFIXED (1 sat usado, sinal 03); ACC OFF; Defense OFF",
+        "apn_configurado": "configurado (omitido), IPv4",
+        "servidor": "configurado (host e porta omitidos)",
+        "ICCID": "-1 (sem SIM)"
+      },
+      "observacao_software": "numa das leituras (comando 'protocolo' logo após 'timer') o Enlace levantou Desconectado com a porta ainda presente; repetindo, funcionou. Provável morte transitória da thread de leitura (ModemManager ativo): tornar o transporte tolerante.",
+      "protocolo": {
+        "aplicacao_j16": "AT^GT_CM=<cmd>#  (texto, terminador CRLF) na interface USB 32",
+        "modem": "AT padrão Quectel na interface 2",
+        "binario_atys": "descrito em referencia/j16-protocolo (não testado aqui)"
+      },
+      "status_mapeamento": "mapeado (leitura)"
+    },
+    {
+      "id": "aicxtek-3563-2000-ec33",
+      "fabricante": "AICXTEK / guixin",
+      "modelo": "GX316 (rotulado 'EC33' pelo usuário; o ATI diz guixin GX316)",
+      "chipset": "a confirmar",
+      "usb": {
+        "vid": "3563",
+        "pid": "2000"
+      },
+      "usb_produto": "Composite Device",
+      "lido_em": "2026-12-15",
+      "portas_por_interface": {
+        "2": {
+          "papel": "não sondada (ocupada pelo ModemManager na 1ª tentativa)"
+        },
+        "3": {
+          "papel": "não sondada"
+        },
+        "4": {
+          "papel": "AT padrão E protocolo AT^GT_CM na MESMA porta",
+          "obs": "responde AT, ATI, AT+CGMI/CGMM/CGMR e AT^GT_CM=...#; às vezes mistura linhas extras (+CFUN: 1, +CME ERROR: 4)"
+        }
+      },
+      "protocolo": {
+        "modem": "não sondado: nenhum driver ligou o aparelho (sem /dev/ttyUSB*); o driver 'option' não conhece 3563:2000",
+        "aplicacao_j16": "não sondado"
+      },
+      "status_mapeamento": "mapeado (leitura); nenhuma escrita enviada",
+      "firmware_modem": "v25.009.00031 (projeto gx306u_h3, build 13/01/2026)",
+      "firmware_rastreador": "EC33MX_TrackerKing_LA_2PRO2IP_ZKW_v01 (13/01/2026)",
+      "driver_linux": "o kernel não tem o ID: ligar o driver option (regra udev em tools/udev/99-rastreador-j16.rules); o ModemManager adota o aparelho se não for mandado ignorar",
+      "diferencas_para_j16": {
+        "Version": "'Version: EC33MX_TrackerKing_..._Jan 13 2026_15:22:15' (J16: 'VERSION:...')",
+        "APN": "'APN,<apn>,<usuário>,<senha>#' (J16: 'APN:...; SET APN:...;IPv4')",
+        "STATUS": "'Charging:11.9V;GPRS:...;NW Signal Level:strong;PPP_STATE:1;GPS:FIXED; ACC:ON;Defense:OFF;PWRMD:3;' — traz tensão também carregando; GPS sem contagem de satélites",
+        "CXZT": "'...; Vol:11.9V; Apn:...; timezone:W2 00; ...'",
+        "TIMER": "'Timer:60,7200;'",
+        "DORMANCY": "'dormancy_time:300;'",
+        "SPEED": "'SPEED,0#'",
+        "CENTER": "'CENTER,A: CENTER,A2: CENTER,A3:'",
+        "AT+CGSN": "devolve um valor de fábrica (AIC12345...); o IMEI real vem de AT^GT_CM=IMEI# e do CXZT",
+        "nao_suportados (ERROR)": [
+          "SZCS#GT06SEL (protocolo)",
+          "SZCS#SOURCE_OFF_TYPE (modo de corte)",
+          "SOSALM",
+          "JAMMER"
+        ],
+        "WHERE": "'No signal,Move the device outdoors pls' mesmo com STATUS GPS:FIXED (divergem)"
+      },
+      "adaptacao_no_app": "parse de versão/APN/TIMER nos dois formatos; comandos que respondem ERROR viram 'não suportado neste firmware' (descoberto lendo, não suposto); detecção aceita 'APN:' ou 'APN,'",
+      "pendente": [
+        "escrita: formatos de SET (APN, SERVER, TIMER, RELAY) ainda NÃO confirmados neste firmware; não enviar sem validar um a um",
+        "interfaces 2 e 3: sondar",
+        "sentido de Vol/Charging com ignição desligada"
+      ]
+    },
+    {
+      "id": "simcom-a7665sa-lnxv",
+      "fabricante": "SIMCom",
+      "modelo": "A7665SA-LNXV (família A76XX, USB reporta 'A76XX Series LTE Module')",
+      "chipset": "CRANE CAT1 (ASR/Unisoc) — banner de log: CRANE_CAT1_CP_SDK_1.011.156X, CRANEL_CAT1_M2LRH",
+      "usb": {
+        "vid": "1e0e",
+        "pid": "9011"
+      },
+      "firmware": "25156B01A7665M5A_SDK_251110 (A7665M5_B01V04_251110)",
+      "imei_final": "2935",
+      "lido_em": "2026-12-14 (unidade sem SIM) e 2026-12-15 (outra unidade, COM SIM)",
+      "portas_por_interface": {
+        "2": {
+          "papel": "diag/log Crane (binário + texto, fala sozinha)",
+          "obs": "tinha banner CRANE_CAT1... e logs [SAPI_UIM]; não usar para comandos"
+        },
+        "4": {
+          "papel": "muda",
+          "obs": "sem NMEA espontânea em 4 s com GNSS desligado/sem fix; AT^GT_CM e AT sem resposta"
+        },
+        "5": {
+          "papel": "AT padrão SIMCom",
+          "obs": "responde AT, ATI, AT+CGMM, AT+SIMCOMATI"
+        }
+      },
+      "protocolo": {
+        "modem": "AT padrão (CRLF) na interface 5, 115200 8N1",
+        "aplicacao_j16": "NÃO detectada: AT^GT_CM=APN# retorna ERROR na interface 5 (CRLF). Este módulo não expõe o app J16 nas portas vistas",
+        "gnss": "AT+CGNSSPWR?, AT+CGPS?, AT+CGNSSINFO, AT+CGNSSPORTSWITCH? => ERROR (comandos GNSS desta família não aceitos neste firmware/variante; achar o comando correto)"
+      },
+      "estado_lido": {
+        "SIM": "AT+CPIN? => +CME ERROR: 10 (sem SIM)",
+        "rede": "CREG 0,0; CEREG 3,0; CPSI NO SERVICE; CFUN 1; CNMP 2 (automático)",
+        "CSQ": "21,99",
+        "interfaces_usb": "só 3 interfaces (2, 4, 5); sem 0/1 (RNDIS/ECM ausentes nesta configuração)"
+      },
+      "pendente": [
+        "GNSS: não há comando válido nesta variante (provável módulo sem GNSS)",
+        "AT+CBC/ADC sem suporte: tensão não é medida por AT",
+        "Se houver rastreador SIMCom com firmware próprio, mapear seu protocolo à parte"
+      ],
+      "status_mapeamento": "mapeado como modem AT (sem firmware de rastreador)",
+      "leitura_2026_12_15": {
+        "unidade": "firmware V11.0.01 (25156B01A7665M5A_SDK_25111010EPL)",
+        "portas": {
+          "if2": "diag binário: NÃO enviar texto; devolve lixo com 'OK' no meio (o app já rejeita)",
+          "if4": "muda em 115200/9600/57600/230400/460800/921600, com CR, LF e CRLF",
+          "if5": "AT padrão"
+        },
+        "protocolo_j16_ou_texto": "nenhuma resposta em if4/if5 para AT^GT_CM=Version#, VERSION#, STATUS#, PARAM#, CXZT#...: esta unidade NÃO roda firmware de rastreador (é só modem)",
+        "comandos_que_funcionam": [
+          "AT",
+          "ATI",
+          "AT+CGMI",
+          "AT+CGMM",
+          "AT+CGMR",
+          "AT+CGSN",
+          "AT+CICCID (+ICCID:)",
+          "AT+CIMI",
+          "AT+CPIN?",
+          "AT+CSQ",
+          "AT+CREG?",
+          "AT+CEREG?",
+          "AT+COPS?",
+          "AT+CSPN?",
+          "AT+CGDCONT?",
+          "AT+CGPADDR",
+          "AT+CPSI? (tecnologia, banda, PLMN)",
+          "AT+CCLK? (relógio sem hora definida: 1970)",
+          "AT+CGREG?",
+          "AT+CNMP?",
+          "AT+CFUN?",
+          "AT+SIMCOMATI"
+        ],
+        "comandos_sem_suporte": [
+          "AT+CCID (use AT+CICCID)",
+          "AT+CBC",
+          "AT+CADC",
+          "AT+CGNSSINFO",
+          "AT+CGPSINFO",
+          "AT+CGNSSPWR?",
+          "AT+CGPS?",
+          "AT+CPMUTEMP",
+          "AT+CVALARM?",
+          "AT+CNUM (+CME ERROR: unknown error)"
+        ],
+        "adaptacao_no_app": "ICCID é AT+CICCID na SIMCom (AT+QCCID na Quectel); AT+CPSI? só na SIMCom. O app escolhe pelo fabricante lido no ATI."
+      },
+      "estado_lido_2026_12_15": {
+        "chip": "READY",
+        "rede": "LTE banda 28, registrado, CSQ 25-26",
+        "dados": "APN e IP atribuídos"
+      }
+    }
+  ]
+}
