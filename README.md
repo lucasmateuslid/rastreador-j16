@@ -19,6 +19,34 @@ Configurador e bancada de testes **open-source (MIT)** para rastreadores GPS 4G 
   Veja `Dispositivos a mapear.md` para o que já foi confirmado em hardware real e o que ainda é hipótese.
 - **Modo demonstração** (`--demo`) com aparelho fictício: dá para conhecer o app sem nenhum rastreador.
 
+## Como é
+
+Capturas do modo demonstração (`--demo`), com um aparelho fictício. Nenhum dado real aparece nelas.
+
+**Geral:** o que está funcionando agora, o que fazer e a identidade do aparelho.
+
+![Aba Geral](docs/img/geral.png)
+
+**Análise:** equipamento, energia, linha, chip e servidor, cada um com o que o aparelho informou.
+
+![Aba Análise](docs/img/analise.png)
+
+**Configurar:** cada campo mostra o valor que está no aparelho e se vai mudar. Gravar pede um clique de confirmação com o comando exato.
+
+![Aba Configurar, seção Rede](docs/img/configurar-rede.png)
+
+**Lote:** um modelo de configuração aplicado a vários aparelhos, um por vez, com a situação de cada um.
+
+![Aba Lote](docs/img/lote.png)
+
+**Configurar SimCom (protocolo ATYS), tema escuro:** gravação por quadros binários, uma chave por vez, só depois da sua confirmação e com conferência por releitura.
+
+![Configurar SimCom no tema escuro](docs/img/simcom-configurar.png)
+
+**Testes só de leitura**, também no tema escuro:
+
+![Aba Testes](docs/img/testes-tema-escuro.png)
+
 ## Instalar e rodar
 
 Precisa de Python 3.10 ou mais novo.
