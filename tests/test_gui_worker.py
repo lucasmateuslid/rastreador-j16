@@ -66,7 +66,7 @@ class TrabalhadorTest(unittest.TestCase):
 
     def test_gravar_nao_rele_nada_sozinho(self):
         import tempfile, os
-        os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp()
+        os.environ["RASTREADOR_DADOS"] = tempfile.mkdtemp()
         t = self.novo()
         t.pedir("varrer"); self.assertTrue(self.esperar(self.pronto))
         enlace = t._enlace
@@ -93,14 +93,14 @@ class TrabalhadorTest(unittest.TestCase):
 
     def test_gravar_faz_backup_e_conferencia_opcional(self):
         import tempfile, os
-        os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp()
+        os.environ["RASTREADOR_DADOS"] = tempfile.mkdtemp()
         t = self.novo()
         t.pedir("varrer"); self.assertTrue(self.esperar(self.pronto))
         self.pronto.clear()
         t.pedir("gravar", ["AT^GT_CM=TIMER,50,3600#"], False, ["timer"])
         self.assertTrue(self.esperar(self.pronto))
         import glob
-        self.assertTrue(glob.glob(os.environ["XDG_DATA_HOME"] + "/rastreador-j16/backups/*/*.json"))
+        self.assertTrue(glob.glob(os.environ["RASTREADOR_DADOS"] + "/backups/*/*.json"))
         self.assertIn("AT^GT_CM=TIMER,50,3600#", self.resp)
         t.parar()
 
@@ -109,7 +109,7 @@ class TrabalhadorTest(unittest.TestCase):
 class TesteDeGravacao(TrabalhadorTest):
     def test_timer_grava_confere_e_restaura(self):
         import tempfile, os
-        os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp()
+        os.environ["RASTREADOR_DADOS"] = tempfile.mkdtemp()
         t = self.novo(); res = []
         t.teste.connect(lambda k, ok, x: res.append((k, ok, x)))
         t.pedir("varrer"); self.assertTrue(self.esperar(self.pronto))
@@ -161,7 +161,7 @@ class LoteDeGravacao(TrabalhadorTest):
 
     def test_lote_com_varios_que_reiniciam_manda_tudo_e_reconecta_uma_vez(self):
         import tempfile, os
-        os.environ["XDG_DATA_HOME"] = tempfile.mkdtemp()
+        os.environ["RASTREADOR_DADOS"] = tempfile.mkdtemp()
         t = self.novo()
         t.pedir("varrer"); self.assertTrue(self.esperar(self.pronto))
         enlace = t._enlace; antes = len(enlace.enviados)
@@ -608,7 +608,8 @@ class ConfigurarETestesGuiados(unittest.TestCase):
 
 class ConfigurarSimcomATYS(unittest.TestCase):
     def _abrir(self):
-        import os
+        import os, tempfile
+        os.environ["RASTREADOR_DADOS"] = tempfile.mkdtemp()
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication
         from rastreador.gui.janela import Janela
