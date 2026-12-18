@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
                                QTabWidget, QVBoxLayout, QWidget)
 
-from ..catalogo import montar_escrita
+from ..catalogo import MODOS_JAMMER, montar_escrita
 from . import widgets as W
 from .widgets import NI, rotulo
 
@@ -33,6 +33,19 @@ ABAS: list[tuple[str, list[tuple[str, list[Item]]]]] = [
         ("Envio de dados", [Item("timer", "Intervalo de envio (GPS)", ["timer"], [("t1", "ignição ligada, s"), ("t2", "ignição desligada, s")],
                                  "Oficial: T1 5–60 s e T2 5–1800 s. Aqui vale até 18000: aparelhos já vieram com T2 de 3600 e 7200."),
                             Item("dormencia", "Intervalo na dormência", ["dormencia"], [("seg", "5 a 65535 s")], "Segundos entre posições com o veículo parado.")]),
+        ("Economia de energia (depois de desligar a ignição)", [
+            Item("sends", "Minutos até dormir", ["sends"], [("min_sleep", "minutos")], "Minutos sem ignição até o aparelho entrar em modo de economia (mínimo 1)."),
+            Item("slpdisconnect", "Conexão durante o sono", ["slpdisconnect"], [("valor", ["0 — dorme e continua online", "1 — dorme offline, SMS ativo", "2 — dorme offline, sem SMS"])],
+                 "Com 1 ou 2 a plataforma deixa de receber dados até a ignição voltar."),
+            Item("mtk_disslp", "Baixa energia do módulo", ["mtk_disslp"], [("tipo", ["1 — continua online (TIMER e HBT)", "0 — fica offline depois do tempo de defesa"])],
+                 "Com 0 o aparelho fica totalmente offline depois do tempo de defesa."),
+            Item("gps_disslp", "GPS durante o sono", ["gps_disslp"], [("tipo", ["1 — GPS sempre ligado", "0 — desliga ao dormir (poupa bateria)"])], "Com 0 a primeira posição depois de ligar a ignição demora mais.")]),
+        ("Ignição e vibração", [
+            Item("a_accline", "Fonte da ignição (ACCLINE)", ["accline"], grava=False, leitura_crua=True,
+                 dica="Somente leitura: as fontes se contradizem sobre o sentido do valor (1 = fio ACC ou acelerômetro), então o app não grava."),
+            Item("vibl", "Sensibilidade da vibração", ["vibl"], [("nvib", "1 a 6")], "Nível 1 a 6 (padrão de fábrica 1; este aparelho já veio com 4)."),
+            Item("a_vibchk", "Janela de vibrações (VIBCHK)", ["vibchk"], grava=False, leitura_crua=True,
+                 dica="Somente leitura: janela em segundos e número de vibrações. O aparelho aceita a gravação ('set ok'), mas o valor não muda, então o app não grava.")]),
         ("Apenas configuração", [Item("reset", "Reiniciar aparelho (RESET)", [], [], "A USB cai por cerca de 30 s e o app reconecta sozinho.", reinicia=True)]),
     ]),
     ("Rede", [("", [
@@ -42,8 +55,15 @@ ABAS: list[tuple[str, list[tuple[str, list[Item]]]]] = [
         Item("fuso", "Fuso horário (GMT)", ["fuso"], [("ew", ["E", "W"]), ("h", [str(i) for i in range(15)]), ("m", ["0", "15", "30", "45"])], "Brasil (Brasília) = W 3 0. Gravar reinicia o aparelho.", reinicia=True),
         Item("protocolo", "Protocolo da plataforma (GT06)", ["protocolo"], [("valor", ["0 — GT06", "1 — v1.8 (ID de 12 bytes)", "2 — v3"])], "Se a plataforma não aceitar, o aparelho some até voltar ao anterior.")])]),
     ("Alarmes", [("Anti-jammer (detecta bloqueio de sinal)", [
-        Item("jammer", "Anti-jammer", ["anti_jammer"], [("estado", ["OFF — desligado", "ON — ligado"]), ("modo", ["0", "1", "2"])],
-             "Ao desligar, o modo é ignorado. O significado dos modos 0, 1 e 2 não foi confirmado: leia antes de gravar.")]),
+        Item("jammer", "Anti-jammer", ["anti_jammer"], [("estado", ["OFF — desligado", "ON — ligado"]), ("modo", [f"{n} — {t}" for n, t in MODOS_JAMMER.items()])],
+             "O modo diz por onde o aviso sai. Gravar ligar/desligar e trocar o modo foi testado neste aparelho; o envio do SMS e da ligação não. Ao desligar, o modo é ignorado."),
+        Item("jamcfg", "Ajustes de detecção", ["jamcfg"], [("ciclo", "ciclo, s"), ("nivel", "nível de sinal"), ("pontos", "pontos de frequência")],
+             "Padrão 30 / 17 / 5. As faixas aceitas não estão documentadas: só mexa se houver falso alarme ou se o bloqueio não for detectado."),
+        Item("a_jamrelay", "Ação do relé (JAMRELAY)", ["jamrelay"], grava=False, leitura_crua=True,
+             dica="Somente leitura: o aparelho não confirma a gravação e o comando age no relé do veículo. Ordem: modo do relé, tempo de bloqueio (s), velocidade (km/h), ligado (s), desligado (s), ciclos, fio amarelo (0 relé, 1 sirene).")]),
+        ("Defesa (depois de desligar a ignição)", [
+        Item("defense", "Tempo até o modo defesa", ["defense"], [("minutos", "minutos")],
+             "Quanto o aparelho espera depois de desligar a ignição para entrar em modo defesa (economia). A unidade em minutos vem de fonte de mercado: confira o valor lido. Não existe comando de armar ou desarmar.")]),
         ("Somente leitura por enquanto", [
         Item("a_sos", "SOS (SOSALM)", ["sos_alarme"], grava=False, leitura_crua=True), Item("a_vel", "Velocidade (SPEED)", ["velocidade"], grava=False, leitura_crua=True),
         Item("a_energia", "Corte de energia (POWERALM)", ["energia"], grava=False, leitura_crua=True)])]),
@@ -53,7 +73,14 @@ ABAS: list[tuple[str, list[tuple[str, list[Item]]]]] = [
         Item("corte", "Modo de corte do relé", ["corte_modo"], [("tipo", ["0 — só abaixo de 20 km/h", "1 — na hora"])], "Define quando o relé corta. Informado por você, não testado no aparelho."),
         Item("heartbeat", "Heartbeat (não confirmado)", [], [("hb1", "parâmetro 1"), ("hb2", "parâmetro 2")], "Vem de um único post de fórum, sem leitura para conferir.")])]),
 ]
-LARGURA = {"t1": 90, "t2": 90, "seg": 100, "porta": 90, "apn": 220, "usuario": 150, "senha": 150, "host": 260, "hb1": 120, "hb2": 120}   # campos de texto: nunca esticam pela tela toda
+LARGURA = {"t1": 90, "t2": 90, "seg": 100, "porta": 90, "apn": 220, "usuario": 150, "senha": 150, "host": 260, "hb1": 120, "hb2": 120, "ciclo": 90, "nivel": 90, "pontos": 130, "minutos": 90, "min_sleep": 90, "nvib": 90}   # campos de texto: nunca esticam pela tela toda
+# itens de um único campo: chave da tela -> (id no catálogo, nome do campo)
+SIMPLES = {"sends": ("sends", "min_sleep"), "slpdisconnect": ("slpdisconnect", "valor"), "mtk_disslp": ("mtk_disslp", "tipo"),
+           "gps_disslp": ("gps_disslp", "tipo"), "vibl": ("vibl", "nvib")}
+AVISOS_AJUSTE = {("slpdisconnect", "1"): "O aparelho dorme offline: a plataforma não recebe dados até a ignição voltar (SMS continua).",
+                 ("slpdisconnect", "2"): "O aparelho dorme offline e sem SMS: só volta a falar quando a ignição voltar.",
+                 ("mtk_disslp", "0"): "O aparelho fica totalmente offline depois do tempo de defesa.",
+                 ("gps_disslp", "0"): "O GPS desliga ao dormir: a primeira posição depois de ligar a ignição demora mais."}
 ITENS = {i.chave: i for _a, grupos in ABAS for _g, itens in grupos for i in itens}
 
 
@@ -122,10 +149,17 @@ class PaginaConfig(QWidget):
         v.addLayout(h)
         if it.chave == "apn":
             v.insertWidget(0, self._barra_operadora())
+        if it.chave == "jammer":
+            self.res["jammer_estado"] = rotulo("não lido (conecte e leia)", pill="mu"); self.res["jammer_estado"].setMinimumWidth(240)
+            topo = QHBoxLayout(); topo.setContentsMargins(0, 0, 0, 4); topo.addWidget(rotulo("Estado no aparelho", titulo=True)); topo.addWidget(self.res["jammer_estado"]); topo.addStretch(1)
+            v.insertLayout(0, topo)
+            self.res["jammer_cmd"] = rotulo("", mu=True); self.res["jammer_cmd"].setWordWrap(True); self.res["jammer_cmd"].setContentsMargins(240, 0, 0, 0)
+            self.res["jammer_cmd"].setFont(__import__("rastreador.gui.tema", fromlist=["x"]).fonte_mono(9)); self.res["jammer_cmd"].setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         if it.chave == "fuso":
             self.res["fuso_raw"] = rotulo("", mu=True); self.res["fuso_raw"].setContentsMargins(240, 0, 0, 0); self.res["fuso_raw"].setWordWrap(True); self.res["fuso_raw"].hide(); v.addWidget(self.res["fuso_raw"])
         if it.dica:
             d = rotulo(it.dica, mu=True); d.setWordWrap(True); d.setContentsMargins(240, 0, 0, 0); v.addWidget(d)
+        if it.chave == "jammer": v.addWidget(self.res["jammer_cmd"])
         return f
 
     def _itens_todos(self) -> list[Item]:
@@ -177,10 +211,40 @@ class PaginaConfig(QWidget):
         if k == "fuso" and e.fuso: return f"{e.fuso[0]} {e.fuso[1]} {e.fuso[2]}"
         if k == "protocolo" and e.protocolo is not None: return {0: "GT06", 1: "v1.8", 2: "v3"}.get(e.protocolo, str(e.protocolo))
         if k == "corte" and e.corte_modo is not None: return {0: "só abaixo de 20 km/h", 1: "na hora"}.get(e.corte_modo, str(e.corte_modo))
-        if k == "jammer" and e.jammer: return "ligado, modo %d" % e.jammer[1] if e.jammer[0] == "ON" else "desligado"
+        if k == "jammer" and e.jammer: return f"ligado, {MODOS_JAMMER.get(e.jammer[1], 'modo ' + str(e.jammer[1]))} (modo {e.jammer[1]})" if e.jammer[0] == "ON" else "desligado"
+        if k == "jamcfg" and e.jamcfg: return f"{e.jamcfg[0]} s · nível {e.jamcfg[1]} · {e.jamcfg[2]} pontos"
+        if k == "defense" and e.defense is not None: return f"{e.defense} min"
+        if k in SIMPLES and SIMPLES[k][0] in e.ajustes:
+            v = e.ajustes[SIMPLES[k][0]]; campo = ITENS[k].campos[0][1]
+            return next((o.split(" — ", 1)[1] for o in campo if o.startswith(f"{v} — ")), str(v)) if isinstance(campo, list) else (f"{v} min" if k == "sends" else str(v))
         return None
 
     def _atualizar_atual(self, k: str) -> None:
+        self._atualizar_atual_texto(k)
+        if k == "jammer": self._atualizar_jammer()
+
+    def _atualizar_jammer(self) -> None:
+        """Cartão do anti-jammer: estado lido do aparelho em destaque e o comando exato que seria enviado agora."""
+        est, cmd_l = self.res.get("jammer_estado"), self.res.get("jammer_cmd")
+        if est is None or cmd_l is None: return
+        e = self.jan.estado
+        if e is None:
+            W.set_pill(est, "mu", "não lido (conecte e leia)")
+        elif "anti_jammer" in e.nao_suportados:
+            W.set_pill(est, "mu", "este firmware não suporta")
+        elif e.jammer is None:
+            W.set_pill(est, "mu", "não lido: marque e use Ler marcados")
+        elif e.jammer[0] == "ON":
+            W.set_pill(est, "ok", f"LIGADO · {MODOS_JAMMER.get(e.jammer[1], 'modo ' + str(e.jammer[1]))} (modo {e.jammer[1]})")
+        else:
+            W.set_pill(est, "mu", "DESLIGADO")
+        try: cmd, _l = self._montar("jammer")
+        except (ValueError, KeyError): cmd = False
+        if cmd is None: cmd_l.setText("Nada a enviar: o aparelho já está assim.")
+        elif cmd is False: cmd_l.setText("")
+        else: cmd_l.setText("Comando que será enviado ao gravar: " + cmd)
+
+    def _atualizar_atual_texto(self, k: str) -> None:
         lab = self.atual.get(k)
         if lab is None: return
         e = self.jan.estado
@@ -238,7 +302,17 @@ class PaginaConfig(QWidget):
         elif k == "protocolo" and e.protocolo is not None: self.w[k]["valor"].setCurrentIndex(e.protocolo)
         elif k == "corte" and e.corte_modo in (0, 1): self.w[k]["tipo"].setCurrentIndex(e.corte_modo)
         elif k == "jammer" and e.jammer:
-            self.w[k]["estado"].setCurrentIndex(1 if e.jammer[0] == "ON" else 0); self.w[k]["modo"].setCurrentText(str(e.jammer[1]))
+            self.w[k]["estado"].setCurrentIndex(1 if e.jammer[0] == "ON" else 0); self.w[k]["modo"].setCurrentIndex(min(max(e.jammer[1], 0), len(MODOS_JAMMER) - 1))
+        elif k == "jamcfg" and e.jamcfg:
+            for n, t in zip(("ciclo", "nivel", "pontos"), e.jamcfg): self.w[k][n].setText(str(t))
+        elif k == "defense" and e.defense is not None:
+            self.w[k]["minutos"].setText(str(e.defense))
+        elif k in SIMPLES and SIMPLES[k][0] in e.ajustes:
+            x = self.w[k][SIMPLES[k][1]]; v = e.ajustes[SIMPLES[k][0]]
+            if isinstance(x, QComboBox):
+                i = next((n for n in range(x.count()) if x.itemText(n).startswith(f"{v} — ")), -1)
+                if i >= 0: x.setCurrentIndex(i)
+            else: x.setText(str(v))
 
     # ---- definir
     def _txt(self, k: str, n: str) -> str:
@@ -285,14 +359,14 @@ class PaginaConfig(QWidget):
         nome, ok = QInputDialog.getText(self, "Salvar perfil de operadora", "Nome do perfil (use o mesmo nome para substituir):", text=atual)
         if not ok: return
         try: self._op.salvar(self._op.Perfil(nome, w["apn"].text(), w["usuario"].text(), w["senha"].text()))
-        except ValueError as ex: QMessageBox.warning(self, "Perfil", str(ex)); return
+        except ValueError as ex: W.aviso(self, "Perfil", str(ex)); return
         self._recarregar_op(nome.strip()); self.jan.mostrar_banner(f"Perfil {nome.strip()} salvo.", "inf")
 
     def _remover_op(self) -> None:
         i = self.c_op.currentIndex()
         if i <= 0: self.jan.mostrar_banner("Escolha o perfil que quer remover.", "wn"); return
         nome = self.perfis[i - 1].nome
-        if QMessageBox.question(self, "Remover perfil", f"Remover o perfil {nome} da lista?\nIsso não altera o aparelho.") == QMessageBox.StandardButton.Yes:
+        if W.pergunta(self, "Remover perfil", f"Remover o perfil {nome} da lista?\nIsso não altera o aparelho."):
             self._op.remover(nome); self._recarregar_op()
 
     def _restaurar_op(self) -> None:
@@ -343,11 +417,29 @@ class PaginaConfig(QWidget):
             return montar_escrita("corte_modo", tipo=n), [f"Modo de corte do relé {de(nomes.get(e.corte_modo) if e else None, nomes[n])}", "Muda quando o veículo é bloqueado." + (" Valor 1: o relé corta imediatamente, em qualquer velocidade." if n == 1 else " Valor 0: só corta abaixo de 20 km/h.")]
         if k == "jammer":
             est, modo = T("estado"), int(T("modo")); atual = e.jammer if e else None
-            nome = lambda j: f"{'ligado' if j[0] == 'ON' else 'desligado'}" + (f", modo {j[1]}" if j[0] == "ON" else "")
+            nome = lambda j: f"{'ligado' if j[0] == 'ON' else 'desligado'}" + (f", {MODOS_JAMMER.get(j[1], 'modo ' + str(j[1]))}" if j[0] == "ON" else "")
             novo = (est, modo if est == "ON" else (atual[1] if atual else 0))
             if atual and atual[0] == est and (est == "OFF" or atual[1] == modo): return None, ["O anti-jammer já está assim."]
             cmd = montar_escrita("anti_jammer", modo=modo) if est == "ON" else montar_escrita("anti_jammer_off")
-            return cmd, [f"Anti-jammer {de(nome(atual) if atual else None, nome(novo))}", "Comando inferido de manual: confira depois com Ler marcados."]
+            return cmd, [f"Anti-jammer {de(nome(atual) if atual else None, nome(novo))}", "Confira depois com Ler marcados."]
+        if k in SIMPLES:
+            cid, campo = SIMPLES[k]; novo = T(campo)
+            if not novo: raise ValueError(f"{ITENS[k].titulo}: preencha o valor.")
+            ant = e.ajustes.get(cid) if e else None
+            if ant is not None and str(ant) == novo: return None, [f"{ITENS[k].titulo} já está assim."]
+            linhas = [f"{ITENS[k].titulo} {de(str(ant) if ant is not None else None, novo)}"]
+            if (k, novo) in AVISOS_AJUSTE: linhas.append(AVISOS_AJUSTE[(k, novo)])
+            return montar_escrita(cid, **{campo: novo}), linhas
+        if k == "jamcfg":
+            if not (T("ciclo") and T("nivel") and T("pontos")): raise ValueError("Ajustes de detecção: preencha os três campos.")
+            novo = (T("ciclo"), T("nivel"), T("pontos"))
+            if e and e.jamcfg and novo == tuple(str(x) for x in e.jamcfg): return None, ["Os ajustes de detecção já estão assim."]
+            ant = f"{e.jamcfg[0]} / {e.jamcfg[1]} / {e.jamcfg[2]}" if e and e.jamcfg else None
+            return montar_escrita("jamcfg", ciclo=novo[0], nivel=novo[1], pontos=novo[2]), [f"Ajustes de detecção do anti-jammer {de(ant, ' / '.join(novo))}", "Padrão de fábrica: 30 / 17 / 5."]
+        if k == "defense":
+            if not T("minutos"): raise ValueError("Defesa: preencha o tempo.")
+            if e and e.defense is not None and str(e.defense) == T("minutos"): return None, ["O tempo de defesa já está assim."]
+            return montar_escrita("defense", minutos=T("minutos")), [f"Tempo até o modo defesa {de(str(e.defense) if e and e.defense is not None else None, T('minutos'))}"]
         if k == "heartbeat":
             if not (T("hb1") and T("hb2")): raise ValueError("Heartbeat: preencha os dois parâmetros.")
             return montar_escrita("heartbeat", t1=T("hb1"), t2=T("hb2")), [f"Heartbeat {T('hb1')} / {T('hb2')} (comando não confirmado)"]
@@ -361,7 +453,7 @@ class PaginaConfig(QWidget):
         cmds: list[tuple[str, bool]] = []; resumo: list[str] = []; conferir: list[str] = []
         for it in [i for i in marcados if i.grava]:
             try: cmd, linhas = self._montar(it.chave)
-            except (ValueError, KeyError) as ex: QMessageBox.warning(self, it.titulo, str(ex)); return
+            except (ValueError, KeyError) as ex: W.aviso(self, it.titulo, str(ex)); return
             if cmd is None: resumo += [f"{it.titulo}: " + linhas[0]]; continue
             cmds.append((cmd, it.reinicia)); resumo += [f"{it.titulo}:"] + ["   " + x for x in linhas]
             if self.conferir.isChecked(): conferir += it.ids

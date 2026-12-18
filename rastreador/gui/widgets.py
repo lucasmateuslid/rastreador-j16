@@ -20,8 +20,36 @@ def repolish(w: QWidget) -> None:
     w.style().polish(w)
 
 
+def texto_puro(l: QLabel) -> QLabel:
+    """Texto do aparelho ou de fonte externa nunca é interpretado como HTML (o QLabel adivinha 'rich text' sozinho)."""
+    l.setTextFormat(Qt.TextFormat.PlainText)
+    return l
+
+
+def dica_segura(texto: str) -> str:
+    """Tooltip do Qt também adivinha HTML: escapa o texto e marca como rich text de propósito, para nenhuma tag de fora valer."""
+    import html
+    return "<p style='white-space:pre'>" + html.escape(str(texto)) + "</p>"
+
+
+def aviso(pai, titulo: str, texto: str) -> None:
+    """Caixa de aviso em texto puro (QMessageBox.warning interpretaria HTML que viesse num valor digitado ou lido)."""
+    from PySide6.QtWidgets import QMessageBox
+    m = QMessageBox(QMessageBox.Icon.Warning, titulo, str(texto), QMessageBox.StandardButton.Ok, pai)
+    m.setTextFormat(Qt.TextFormat.PlainText); m.exec()
+
+
+def pergunta(pai, titulo: str, texto: str, padrao_sim: bool = False) -> bool:
+    """Pergunta Sim/Cancelar em texto puro. O padrão é Cancelar, a menos que `padrao_sim`."""
+    from PySide6.QtWidgets import QMessageBox
+    B = QMessageBox.StandardButton
+    m = QMessageBox(QMessageBox.Icon.Question, titulo, str(texto), B.Yes | B.Cancel, pai)
+    m.setTextFormat(Qt.TextFormat.PlainText); m.setDefaultButton(B.Yes if padrao_sim else B.Cancel)
+    return m.exec() == B.Yes
+
+
 def rotulo(texto: str = "", **props) -> QLabel:
-    l = QLabel(texto)
+    l = texto_puro(QLabel(texto))
     for k, v in props.items():
         l.setProperty(k, v)
     return l
@@ -39,7 +67,7 @@ def set_pill(l: QLabel, tom: str, texto: str) -> None:
 
 
 def icone_label(nome: str, tom: str = "mu", tam: int = 16) -> QLabel:
-    l = QLabel()
+    l = texto_puro(QLabel())
     l.setFixedSize(tam + 4, tam + 4)
     l.setProperty("_ic", (nome, tom, tam))
     recolorir(l)
@@ -389,7 +417,7 @@ def preencher_grade(grade: QGridLayout, linhas: list, mono: bool = True) -> None
             p = rotulo("", pill=selo[1])
             set_pill(p, selo[1], selo[0])
             esq.addWidget(p, 0, Qt.AlignmentFlag.AlignLeft)
-        vl = QLabel(v)
+        vl = texto_puro(QLabel(v))
         if mono:
             vl.setFont(T.fonte_mono(10))
         vl.setWordWrap(True)

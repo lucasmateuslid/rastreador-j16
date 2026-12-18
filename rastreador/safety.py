@@ -74,7 +74,8 @@ def classificar(texto: str) -> Risco:
         return Risco(CRITICO, "mais de um comando na mesma linha")
     if _CRIT := _CRITICOS.search(t):
         # consultas de leitura (AT+CFUN? e SZCS#SOURCE_OFF_TYPE# sem '=') continuam sendo leitura
-        so_leitura = re.fullmatch(r"(?i)AT\+[A-Z0-9]+\?", t) or (_CRIT.group(0).upper() == "SOURCE_OFF" and "=" not in corpo(t))
+        so_leitura = (re.fullmatch(r"(?i)AT\+[A-Z0-9]+\?", t) or (_CRIT.group(0).upper() == "SOURCE_OFF" and "=" not in corpo(t))
+                      or re.fullmatch(r"(?i)JAMRELAY#?", corpo(t)))       # só a consulta bare `JAMRELAY#`; com vírgula/valor continua CRÍTICO
         if not so_leitura:
             return Risco(CRITICO, f"contém {_CRIT.group(0).upper()}")
 

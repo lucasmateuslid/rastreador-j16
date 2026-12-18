@@ -38,6 +38,9 @@ def _c(*a, **k):  # atalho
     return Comando(*a, **k)
 
 
+# Como o anti-jammer avisa (parâmetro M de JAMMER,ON,M#). Texto de fontes de mercado (Segmaps, Viggo); o canal SMS/ligação não pôde ser testado por USB.
+MODOS_JAMMER = {0: "só GPRS (plataforma)", 1: "GPRS + SMS", 2: "GPRS + SMS + ligação"}
+
 CATALOGO: tuple[Comando, ...] = (
     # --- identificação / chip
     _c("versao", "Aparelho", "Versão do firmware", "Version", selo=NESTE_J16,
@@ -80,10 +83,37 @@ CATALOGO: tuple[Comando, ...] = (
        nota="Manual do EC33/J16. Canal: 0 só GPRS, 1 GPRS+SMS, 2 GPRS+ligação, 3 os três. Desligar: ACCALM,OFF."),
     _c("acc_desliga_alarme", "Alarmes", "Alarme de ignição desligada", "ACCOFFALM", "ACCOFFALM,ON,{canal3}", INFERIDO,
        nota="Manual do EC33/J16, mesmos canais do alarme de ignição ligada. Desligar: ACCOFFALM,OFF."),
-    _c("anti_jammer", "Alarmes", "Anti-jammer (ligar)", "JAMMER", "JAMMER,ON,{modo}", INFERIDO,
-       nota="Leitura confirmada neste aparelho (JAMMER:OFF,0). O comando de gravar vem de manual; o significado de cada modo (0, 1, 2) não foi confirmado."),
-    _c("anti_jammer_off", "Alarmes", "Anti-jammer (desligar)", None, "JAMMER,OFF", INFERIDO,
-       nota="Inferido do manual de SMS; não testado por AT neste aparelho."),
+    _c("anti_jammer", "Alarmes", "Anti-jammer (ligar)", "JAMMER", "JAMMER,ON,{modo}", CONFIRMADO,
+       nota="Ligar/desligar e trocar o modo CONFIRMADOS neste aparelho (resposta ACK:JAMMER:ON,1 OK; sem reinício). O significado dos modos vem de fontes de mercado, "
+            "não do manual oficial: 0 só GPRS, 1 GPRS+SMS, 2 GPRS+SMS+ligação. O envio de SMS/ligação não foi testado."),
+    _c("anti_jammer_off", "Alarmes", "Anti-jammer (desligar)", None, "JAMMER,OFF", CONFIRMADO,
+       nota="Confirmado neste aparelho: responde ACK:JAMMER:OFF OK e a consulta volta a mostrar OFF,0."),
+    _c("jamcfg", "Alarmes", "Anti-jammer: ajustes de detecção", "JAMCFG", "JAMCFG,{ciclo},{nivel},{pontos}", CONFIRMADO,
+       nota="Confirmado neste aparelho: ACK:JAMCFG:30,17,5 e gravar responde '... OK'. Ciclo de detecção em segundos (padrão 30), nível de sinal (17) e pontos de frequência (5). "
+            "As faixas aceitas não estão documentadas: só mexa se houver falso alarme ou o bloqueio não for detectado."),
+    _c("jamrelay", "Alarmes", "Anti-jammer: ação do relé (só consulta)", "JAMRELAY", selo=CONFIRMADO,
+       nota="Leitura confirmada neste aparelho: ACK:JAMRELAY:1,180,80,5,5,20,0 (modo do relé, tempo de bloqueio s, velocidade km/h, ligado s, desligado s, ciclos, fio amarelo). "
+            "GRAVAR fica bloqueado: o aparelho não responde à gravação (não dá para confirmar) e o comando age no relé do veículo."),
+    _c("defense", "Alarmes", "Defesa: tempo até entrar em modo defesa", "DEFENSE", "DEFENSE,{minutos}", CONFIRMADO,
+       nota="Confirmado neste aparelho: DEFENSE:10 e gravar responde DEFENSE_OK. É um tempo (o PARAM# mostra 'Defense time:10'); a unidade em minutos vem de fonte de mercado. "
+            "Não existe comando de armar/desarmar."),
+    # --- economia de energia, ignição e vibração (leituras confirmadas no J16 real em 2026-12-16; gravações vêm de fontes de mercado)
+    _c("sends", "Energia", "Minutos sem ignição até dormir (SENDS)", "SENDS", "SENDS,{min_sleep}", CONFIRMADO,
+       nota="Confirmado neste aparelho: lê SENDS:3 e gravar responde SENDS_OK (leitura seguinte mostra o novo valor), sem reinício. Minutos sem ignição até o modo de economia (mínimo 1)."),
+    _c("slpdisconnect", "Energia", "Conexão durante o sono (SLPDISCONNECT)", "SZCS#SLPDISCONNECT", "SZCS#SLPDISCONNECT={valor}#", CONFIRMADO,
+       nota="Gravação confirmada neste aparelho (SETOK, sem reinício). O significado vem de fontes de mercado: 0 dorme e continua online; 1 dorme offline com SMS ativo; 2 dorme offline sem SMS (fontes de mercado). "
+            "Com 1 ou 2 a plataforma deixa de receber dados até a ignição voltar."),
+    _c("mtk_disslp", "Energia", "Modo de baixa energia (MTK_DISSLP)", "SZCS#MTK_DISSLP", "SZCS#MTK_DISSLP={tipo}#", CONFIRMADO,
+       nota="Gravação confirmada neste aparelho (sem reinício). O significado vem de fontes de mercado: 1 continua online obedecendo TIMER e HBT; 0 fica totalmente offline depois do tempo de defesa (fontes de mercado)."),
+    _c("gps_disslp", "Energia", "GPS durante o sono (GPS_DISSLP)", "SZCS#GPS_DISSLP", "SZCS#GPS_DISSLP={tipo}#", CONFIRMADO,
+       nota="Gravação confirmada neste aparelho (sem reinício). O significado vem de fontes de mercado: 1 GPS sempre ligado; 0 desliga o GPS ao dormir para poupar bateria (fontes de mercado)."),
+    _c("accline", "Ignição", "Fonte da ignição (ACCLINE, só consulta)", "SZCS#ACCLINE", selo=INFERIDO,
+       nota="Leitura confirmada (ACCLINE:1). As fontes se contradizem sobre o sentido (uma diz 1 = fio ACC, outra diz 1 = acelerômetro), por isso o app só lê."),
+    _c("vibl", "Vibração", "Sensibilidade da vibração (VIBL)", "SZCS#VIBL", "SZCS#VIBL={nvib}#", CONFIRMADO,
+       nota="Gravação confirmada neste aparelho (VIBL:4 → 3 → 4, sem reinício). Nível 1 a 6, padrão 1 (fontes de mercado)."),
+    _c("vibchk", "Vibração", "Janela de vibrações (VIBCHK, só consulta)", "SZCS#VIBCHK", selo=INFERIDO,
+       nota="Leitura confirmada (VIBCHK=10:3): janela em segundos e número de vibrações dentro dela. Gravar responde 'set ok', mas o valor NÃO muda (testado com 10:4 e 10:5, "
+            "com e sem esperar), por isso o app só lê."),
     # --- GPS
     _c("gps_ao_vivo", "GPS", "NMEA ao vivo (GPSTC)", "GPSTC", selo=CONFIRMADO,
        nota="Não existe comando para desarmar: depois da 1ª chamada o GPS só para ao reiniciar o aparelho."),
@@ -110,7 +140,9 @@ POR_ID = {c.id: c for c in CATALOGO}
 
 _HOST = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.\-]{0,251}[A-Za-z0-9])?$")
 _LIMITES = {"t1": (5, 18000), "t2": (5, 18000), "porta": (1, 65535), "indice": (0, 1), "canal": (0, 2),
-            "valor": (0, 2), "canal01": (0, 1), "canal3": (0, 3), "raio": (100, 1000), "tipo": (0, 1), "modo": (0, 2), "flag": (0, 1), "seg": (5, 65535), "h": (0, 14), "m": (0, 59)}
+            "valor": (0, 2), "canal01": (0, 1), "canal3": (0, 3), "raio": (100, 1000), "tipo": (0, 1), "modo": (0, 2), "flag": (0, 1), "seg": (5, 65535), "h": (0, 14), "m": (0, 59),
+            "ciclo": (1, 3600), "nivel": (0, 255), "pontos": (0, 255), "minutos": (1, 1440),
+            "min_sleep": (1, 1440), "nvib": (1, 6)}
 
 
 def validar_campos(campos: dict) -> None:

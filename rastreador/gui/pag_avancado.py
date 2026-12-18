@@ -34,8 +34,22 @@ class PaginaAvancado(QWidget):
         self.painel_console = self._aba_console()   # fica num painel embaixo da janela (Exibir > Mostrar console)
         abas.addTab(self._aba_comandos(), "Comandos conhecidos")
         p = QWidget(objectName="raiz"); pv = QVBoxLayout(p); pv.setContentsMargins(20, 16, 20, 16)
-        self.portas = PortasPainel(jan); pv.addWidget(self.portas); pv.addStretch(1)
+        self.portas = PortasPainel(jan); pv.addWidget(self.portas)
+        pv.addWidget(self._faixa_registro()); pv.addStretch(1)
         abas.addTab(p, "Portas USB")
+
+    def _faixa_registro(self) -> QWidget:
+        """Onde fica o registro de quedas e comandos em disco (senha, IMEI e ICCID já saem mascarados)."""
+        f = QFrame(objectName="cartao"); h = QHBoxLayout(f); h.setContentsMargins(16, 10, 16, 10); h.setSpacing(10)
+        reg = self.jan.trab.registro
+        h.addWidget(rotulo("Registro de quedas e comandos", titulo=True))
+        txt = str(reg.arquivo) if reg.ativo else "desligado na demonstração"
+        l = rotulo(txt, mu=True); l.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); h.addWidget(l, 1)
+        b = QPushButton("Abrir pasta"); b.setEnabled(reg.ativo); b.setToolTip("Senha de APN, endereço do servidor, IMEI e ICCID saem mascarados. Confira o arquivo antes de colar em público.")
+        b.clicked.connect(lambda: __import__("PySide6.QtGui", fromlist=["x"]).QDesktopServices.openUrl(
+            __import__("PySide6.QtCore", fromlist=["x"]).QUrl.fromLocalFile(str(reg.arquivo.parent))))
+        h.addWidget(b)
+        return f
 
     # ---- console
     def _aba_console(self) -> QWidget:

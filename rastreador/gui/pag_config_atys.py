@@ -4,7 +4,7 @@ Nada sai sozinho: marque o que quer mudar, clique em Gravar marcados, confira o 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from .. import atys
 from . import tema as T
@@ -103,7 +103,7 @@ class PaginaConfigAtys(QScrollArea):
         j = self.jan
         if not any(c.isChecked() for c in self.chk.values()): j.mostrar_banner("Marque o que quer gravar.", "wn"); return
         try: pares = self._pares()
-        except ValueError as e: QMessageBox.warning(self, "Configurar", str(e)); return
+        except ValueError as e: W.aviso(self, "Configurar", str(e)); return
         if not pares: j.mostrar_banner("O que está marcado já é igual ao aparelho: nada a gravar.", "inf"); return
         resumo = []
         for k, v in pares:

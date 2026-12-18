@@ -13,6 +13,8 @@ from . import parsers
 from .j16 import J16
 from .transport import Desconectado
 
+_AJUSTES = {"sends": r"SENDS\s*[:=]\s*(\d+)", "slpdisconnect": r"SLPDISCONNECT\s*[:=]\s*(\d+)", "mtk_disslp": r"MTK_DISSLP\s*[:=]\s*(\d+)",
+            "gps_disslp": r"GPS_DISSLP\s*[:=]\s*(\d+)", "accline": r"ACCLINE\s*[:=]\s*(\d+)", "vibl": r"VIBL\s*[:=]\s*(\d+)", "vibchk": r"VIBCHK\s*[:=]\s*(\d+)\s*:\s*(\d+)"}
 ORDEM = ["imei", "iccid", "versao", "apn", "servidor", "timer", "protocolo", "cxzt", "energia", "status"]
 OPCIONAIS = {"cxzt", "energia"}   # se o firmware não responder, não é problema a ser mostrado ao usuário
 
@@ -31,6 +33,10 @@ class Estado:
     dormencia: int | None = None    # intervalo em segundos quando parado
     fuso: tuple[str, int, int] | None = None   # ('E'|'W', horas, minutos)
     jammer: tuple[str, int] | None = None      # ('ON'|'OFF', modo)
+    jamcfg: tuple[int, int, int] | None = None     # (ciclo s, nível de sinal, pontos de frequência)
+    jamrelay: tuple[int, ...] | None = None        # 7 números: modo, tempo, velocidade, ligado, desligado, ciclos, fio amarelo
+    ajustes: dict = field(default_factory=dict)    # economia/vibração: id -> int ou tupla (sends, slpdisconnect, mtk_disslp, gps_disslp, accline, vibl, vibchk)
+    defense: int | None = None                     # tempo até o modo defesa (unidade: minutos, segundo fontes)
     firmware: object | None = None             # parsers.FirmwareInfo
     cxzt: dict = field(default_factory=dict)   # resumo rápido (só apoio)
     alarme_energia: tuple | None = None        # ('ON'|'OFF', canal, t1, t2)
@@ -103,6 +109,23 @@ def ler_tudo(j16: J16, ao_passo: Callable[[str, int, int], None] | None = None,
             import re
             m = re.search(r"JAMMER\s*[:=]\s*(ON|OFF)\s*,\s*(\d)", resp, re.I)
             e.jammer = (m.group(1).upper(), int(m.group(2))) if m else None
+        elif cid == "jamcfg":
+            import re
+            m = re.search(r"JAMCFG\s*:\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", resp, re.I)
+            e.jamcfg = (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+        elif cid == "jamrelay":
+            import re
+            m = re.search(r"JAMRELAY\s*:\s*((?:\d+[,.]\s*){6}\d+)", resp, re.I)
+            e.jamrelay = tuple(int(x) for x in re.split(r"[,.]\s*", m.group(1))) if m else None
+        elif cid == "defense":
+            import re
+            m = re.search(r"DEFENSE\s*:\s*(\d+)", resp, re.I)
+            e.defense = int(m.group(1)) if m else None
+        elif cid in _AJUSTES:
+            import re
+            m = re.search(_AJUSTES[cid], resp, re.I)
+            if m: e.ajustes[cid] = tuple(int(x) for x in m.groups()) if len(m.groups()) > 1 else int(m.group(1))
+            else: e.ajustes.pop(cid, None)
         elif cid == "corte_modo":
             import re
             m = re.search(r"(?:SOURCE_OFF_TYPE|oil)\s*[=:]\s*(\d)", resp, re.I)   # o J16 real responde "oil=1"

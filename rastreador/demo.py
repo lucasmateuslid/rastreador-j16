@@ -79,6 +79,9 @@ class EnlaceDemo:
         # estado mutável do aparelho fictício (formatos de GMT/DORMANCY são só ilustrativos)
         self.resp = {k: list(v) for k, v in self.RESP.items()}
         self.resp.update({"AT^GT_CM=GMT#": ["GMT:W,3,0"], "AT^GT_CM=DORMANCY#": ["DORMANCY:7200"], "AT^GT_CM=JAMMER#": ["ACK:JAMMER:OFF,0"],
+                          "AT^GT_CM=JAMCFG#": ["ACK:JAMCFG:30,17,5"], "AT^GT_CM=JAMRELAY#": ["ACK:JAMRELAY:1,180,80,5,5,20,0"], "AT^GT_CM=DEFENSE#": ["DEFENSE:10"],
+                          "AT^GT_CM=SENDS#": ["SENDS:3"], "AT^GT_CM=SZCS#SLPDISCONNECT#": ["READOK:SLPDISCONNECT=0"], "AT^GT_CM=SZCS#MTK_DISSLP#": ["MTK_DISSLP=1"],
+                          "AT^GT_CM=SZCS#GPS_DISSLP#": ["GPS_DISSLP=1"], "AT^GT_CM=SZCS#ACCLINE#": ["ACCLINE:1"], "AT^GT_CM=SZCS#VIBL#": ["VIBL:4"], "AT^GT_CM=SZCS#VIBCHK#": ["VIBCHK=10:3"],
                           "AT^GT_CM=CXZT#": ["TrackerKing_J16_DEMO;IMEI:111111111111119;Vol: 0.0V;GSM:LTE;Acc:ON;"], "AT^GT_CM=POWERALM#": ["PowerAlm:ON,1,5,10;"]})
 
     def _reg(self, tipo: str, texto: str) -> None:
@@ -112,6 +115,18 @@ class EnlaceDemo:
         if m:
             self.resp["AT^GT_CM=TIMER#"] = [f"TIMER:{m.group(1)},{m.group(2)}"]
             linhas = ["TIMER_OK"]
+        elif (m := re.fullmatch(r"AT\^GT_CM=JAMMER,ON,(\d)#", comando)):
+            self.resp["AT^GT_CM=JAMMER#"] = [f"ACK:JAMMER:ON,{m.group(1)}"]; linhas = [f"ACK:JAMMER:ON,{m.group(1)} OK"]
+        elif comando == "AT^GT_CM=JAMMER,OFF#":
+            self.resp["AT^GT_CM=JAMMER#"] = ["ACK:JAMMER:OFF,0"]; linhas = ["ACK:JAMMER:OFF OK"]
+        elif (m := re.fullmatch(r"AT\^GT_CM=JAMCFG,(\d+),(\d+),(\d+)#", comando)):
+            v = ",".join(m.groups()); self.resp["AT^GT_CM=JAMCFG#"] = [f"ACK:JAMCFG:{v}"]; linhas = [f"ACK:JAMCFG:{v} OK"]
+        elif (m := re.fullmatch(r"AT\^GT_CM=SENDS,(\d+)#", comando)):
+            self.resp["AT^GT_CM=SENDS#"] = [f"SENDS:{m.group(1)}"]; linhas = ["SENDS_OK"]
+        elif (m := re.fullmatch(r"AT\^GT_CM=SZCS#(SLPDISCONNECT|MTK_DISSLP|GPS_DISSLP|VIBL)=(\d+)#", comando)):
+            k, v = m.groups(); self.resp[f"AT^GT_CM=SZCS#{k}#"] = [f"{k}={v}"]; linhas = [f"SETOK: {k}={v}"]
+        elif (m := re.fullmatch(r"AT\^GT_CM=DEFENSE,(\d+)#", comando)):
+            self.resp["AT^GT_CM=DEFENSE#"] = [f"DEFENSE:{m.group(1)}"]; linhas = ["DEFENSE_OK"]
         else:
             linhas = self.resp.get(comando, [])
         for l in linhas:

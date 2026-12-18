@@ -1,6 +1,8 @@
 """Trabalhador com enlace falso: ordem, só leitura, escrita barrada sem confirmação, estados da conexão."""
 import threading
 import time
+import os
+os.environ.setdefault("RASTREADOR_SEM_REGISTRO", "1")      # testes nunca escrevem no registro real do usuário
 import unittest
 
 try:
@@ -762,3 +764,86 @@ class EnlaceSoltaAPorta(unittest.TestCase):
             e.fechar(); e.fechar()                        # fechar de novo não quebra
         finally:
             transport.serial.Serial = original
+
+
+@unittest.skipUnless(TEM_QT, "PySide6 não instalado")
+class EsperarOAparelhoSair(unittest.TestCase):
+    """O J16 responde 'vai reiniciar em 1 minuto' e continua no ar: reconectar logo é reconectar no aparelho que ainda vai cair."""
+    CHAVE = ("2c7c", "0901", 32)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def _porta(self, no_ar):
+        from rastreador import ports
+        return [ports.Porta("/dev/ttyUSB6", "2c7c", "0901", 32, "Quectel", "x", "app")] if no_ar else []
+
+    def _trab(self):
+        from rastreador.transport import Enlace
+        t = Trabalhador(Enlace); t.registro.ativo = False
+        return t
+
+    def test_espera_a_porta_sumir_antes_de_reconectar(self):
+        import time
+        from unittest import mock
+        t = self._trab(); presencas = iter([True, True, True, False])
+        with mock.patch("rastreador.ports.listar", side_effect=lambda: self._porta(next(presencas))), mock.patch("time.sleep", lambda s: None):
+            self.assertTrue(t._esperar_sumir(self.CHAVE))
+        self.assertEqual(list(presencas), [])                       # consumiu todas: só voltou quando a porta sumiu
+
+    def test_se_nunca_sumir_desiste_no_limite_e_segue_em_frente(self):
+        from unittest import mock
+        t = self._trab(); chamadas = []
+        with mock.patch("rastreador.ports.listar", side_effect=lambda: chamadas.append(1) or self._porta(True)), \
+             mock.patch("rastreador.gui.trabalhador.TEMPO_MAX_REINICIO", 0.05):
+            self.assertTrue(t._esperar_sumir(self.CHAVE))
+        self.assertGreaterEqual(len(chamadas), 1)
+
+    def test_cancelar_interrompe_a_espera(self):
+        from unittest import mock
+        t = self._trab(); t._cancelar_religar = True
+        with mock.patch("rastreador.ports.listar", side_effect=lambda: self._porta(True)):
+            self.assertFalse(t._esperar_sumir(self.CHAVE))
+
+    def test_outro_aparelho_na_mesma_hora_nao_conta(self):
+        from unittest import mock
+        from rastreador import ports
+        outro = [ports.Porta("/dev/ttyUSB9", "1e0e", "9011", 5, "SIMCom", "x", "")]
+        t = self._trab()
+        with mock.patch("rastreador.ports.listar", return_value=outro), mock.patch("time.sleep", lambda s: None):
+            self.assertTrue(t._esperar_sumir(self.CHAVE))           # a porta do nosso aparelho não está na lista: já saiu do ar
+
+
+@unittest.skipUnless(TEM_QT, "PySide6 não instalado")
+class AnaliseETestesSimcom(unittest.TestCase):
+    """O J16 SimCom (ATYS) também tem Análise e Testes, só de leitura, alimentados pelo monitor do aparelho."""
+
+    def test_abas_proprias_e_testes_de_leitura(self):
+        import os
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        from PySide6.QtWidgets import QApplication
+        from rastreador.gui.janela import Janela
+        app = QApplication.instance() or QApplication([])
+
+        def espera(cond, s=10):
+            fim = time.time() + s
+            while time.time() < fim and not cond():
+                app.processEvents(); time.sleep(0.01)
+            return cond()
+
+        t = Trabalhador(demo.EnlaceDemoAtys); t.iniciar()
+        jan = Janela(t, demo=True); jan.show(); t.pedir("varrer")
+        self.assertTrue(espera(lambda: jan.atys is not None))
+        aba = lambda c: jan.abas.isTabVisible(jan.abas.indexOf(jan.paginas[c]))
+        self.assertTrue(aba("analise_atys") and aba("testes_atys"))
+        self.assertFalse(aba("analise") or aba("testes"))           # as do J16 de texto saem de cena
+        jan.ir("analise")
+        self.assertIs(jan.abas.currentWidget(), jan.paginas["analise_atys"])
+        # os testes pedem um monitor novo e avaliam quando ele chega
+        pag = jan.paginas["testes_atys"]
+        pag._todos()
+        self.assertTrue(espera(lambda: not pag.pendentes))
+        for k in ("chip", "servidor", "energia"):
+            self.assertNotEqual(pag.linhas[k][1].text(), "não rodou", k)
+        jan.close()

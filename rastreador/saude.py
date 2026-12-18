@@ -22,9 +22,14 @@ class Lampada:
 _ND = "não informado"
 
 
+def _modo_jammer(n: int) -> str:
+    from .catalogo import MODOS_JAMMER
+    return f"{MODOS_JAMMER[n]} (modo {n})" if n in MODOS_JAMMER else f"modo {n}"
+
+
 def sem_leitura() -> list[Lampada]:
     return [Lampada(c, r, MU, _ND) for c, r in (("chip", "Chip"), ("rede", "Rede"), ("dados", "Dados"), ("servidor", "Servidor"),
-                                               ("gps", "GPS"), ("energia", "Alimentação"), ("acc", "Ignição"), ("defesa", "Defesa"))]
+                                               ("gps", "GPS"), ("energia", "Alimentação"), ("acc", "Ignição"), ("defesa", "Defesa"), ("jammer", "Anti-jammer"))]
 
 
 def lampadas_j16(e) -> list[Lampada]:
@@ -58,6 +63,15 @@ def lampadas_j16(e) -> list[Lampada]:
     out.append(Lampada("acc", "Ignição", OK, "ligada") if acc == "ON" else Lampada("acc", "Ignição", MU, "desligada") if acc == "OFF" else Lampada("acc", "Ignição", MU, _ND))
     d = st.defesa if st else None
     out.append(Lampada("defesa", "Defesa", WN, "ativa") if d == "ON" else Lampada("defesa", "Defesa", MU, "desligada") if d == "OFF" else Lampada("defesa", "Defesa", MU, _ND))
+    j = e.jammer
+    if "anti_jammer" in e.nao_suportados:
+        out.append(Lampada("jammer", "Anti-jammer", MU, "não suportado", "este firmware respondeu ERROR ao comando JAMMER"))
+    elif j is None:
+        out.append(Lampada("jammer", "Anti-jammer", MU, _ND))
+    elif j[0] == "ON":
+        out.append(Lampada("jammer", "Anti-jammer", OK, f"ligado · {_modo_jammer(j[1])}"))
+    else:
+        out.append(Lampada("jammer", "Anti-jammer", MU, "desligado", "desligado não é defeito: só mostra que a proteção não está ativa"))
     return out
 
 
@@ -77,6 +91,7 @@ def lampadas_atys(A) -> list[Lampada]:
         Lampada("energia", "Alimentação", OK, "externa ligada") if m.energia_externa else Lampada("energia", "Alimentação", WN, "só bateria"),
         Lampada("acc", "Ignição", OK, "ligada") if m.acc else Lampada("acc", "Ignição", MU, "desligada"),
         Lampada("defesa", "Defesa", WN, "ativa") if m.defesa else Lampada("defesa", "Defesa", MU, "desligada"),
+        Lampada("jammer", "Anti-jammer", MU, "n/d", "o monitor ATYS não informa o anti-jammer"),
     ]
 
 
@@ -87,6 +102,6 @@ def lampadas_modem(L) -> list[Lampada]:
     por["chip"] = Lampada("chip", "Chip", OK, "pronto") if L.pin == "READY" else Lampada("chip", "Chip", BAD, L.pin or "com problema") if L.pin else Lampada("chip", "Chip", MU, _ND)
     por["rede"] = Lampada("rede", "Rede", MU, _ND) if reg is None else Lampada("rede", "Rede", OK, f"registrada · {L.qualidade}" if L.qualidade else "registrada") if reg else Lampada("rede", "Rede", BAD, "sem registro")
     por["dados"] = Lampada("dados", "Dados", OK, "com IP") if L.ip else Lampada("dados", "Dados", WN, "sem IP")
-    for c in ("servidor", "gps", "energia", "acc", "defesa"):
+    for c in ("servidor", "gps", "energia", "acc", "defesa", "jammer"):
         por[c] = Lampada(c, por[c].rotulo, MU, "n/d", "o modem não informa isto")
     return [por[x.chave] for x in base]

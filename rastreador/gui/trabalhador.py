@@ -16,6 +16,7 @@ from .. import atys, deteccao, modem_at, parsers, ports
 from ..armazenamento import salvar_backup
 from ..j16 import ConfirmacaoNecessaria, J16
 from ..leitura import ORDEM, Estado, ler_tudo
+from ..registro import Registro
 from ..transport import Desconectado, Enlace, Evento
 
 TEMPO_MAX_REINICIO = 90.0
@@ -57,6 +58,7 @@ class Trabalhador(QObject):
         self._mudo = False                 # leituras internas não vão para o log do usuário
         self._cancelar_religar = False     # o usuário mandou desconectar: nada de reconectar sozinho
         self._quedas: list[float] = []
+        self.registro = Registro(ativo=not self._demo)      # quedas e comandos em disco (desligado na demonstração e nos testes)
 
     # ---- API usada pela interface (thread da GUI)
     def iniciar(self) -> None:
@@ -98,6 +100,7 @@ class Trabalhador(QObject):
                 self.ocupado.emit(False)
 
     def _ao_evento(self, ev: Evento) -> None:
+        if ev.tipo != "nmea": self.registro.escrever(ev.tipo, ev.texto)      # tudo vai ao disco, até o que o usuário não vê (leituras silenciosas)
         if not self._mudo or ev.tipo == "sistema":
             self.evento.emit(ev)
         if ev.tipo == "nmea" and self._acum.alimentar(ev.texto):
@@ -107,6 +110,7 @@ class Trabalhador(QObject):
                 self.gps.emit(self._acum.estado)
 
     def _perdeu(self, detalhe: str) -> None:
+        self.registro.escrever("queda", detalhe)
         religar = self._perfil == "j16" and self._chave is not None and not self._cancelar_religar
         if self._cancelar_religar:             # a porta foi fechada pelo clique em Desconectar, não por queda
             self._fechar()
@@ -287,6 +291,21 @@ class Trabalhador(QObject):
         self.estado.emit(atys.para_estado(L))      # a tabela do Lote lê daqui (sempre somente leitura)
         return True
 
+    def _job_monitor_atys(self) -> None:
+        """Atualiza só o monitor do perfil ATYS (leitura rápida, usada pelo Monitorar e pelos testes)."""
+        if self._perfil != "atys" or self._enlace is None:
+            return
+        self._mudo = True
+        try:
+            L = atys.atualizar_monitor(self._enlace, self._ultima_atys)
+        finally:
+            self._mudo = False
+        if L is None:
+            self.aviso.emit("O aparelho não respondeu ao monitor. Tente de novo.")
+            return
+        self._ultima_atys = L
+        self.atys.emit(L)
+
     def _job_gravar_atys(self, pares: list) -> None:
         """Grava no perfil ATYS. SÓ chega aqui depois de a janela mostrar o diálogo e o usuário clicar em Gravar.
         Uma chave por quadro, valida tudo antes de enviar o primeiro, confere relendo e nunca reinicia nem aciona o relé."""
@@ -427,6 +446,25 @@ class Trabalhador(QObject):
         else:
             self.teste.emit("timer", False, f"Gravação {'ok' if ok1 else 'NÃO confirmada'}; restauração {'ok' if ok2 else 'NÃO confirmada'}. Valor original era {orig[0]},{orig[1]}.")
 
+    def _esperar_sumir(self, chave: tuple) -> bool:
+        """Depois de gravar algo que reinicia, o J16 responde 'vai reiniciar em 1 minuto' e continua no ar. Reconectar já é reconectar no aparelho
+        que ainda não caiu: a queda de verdade vem depois e parece defeito. Aqui espera a porta sumir (no máximo TEMPO_MAX_REINICIO).
+        False = o usuário cancelou. Se o aparelho não sair do ar a tempo, segue em frente e conecta no que estiver lá."""
+        t0 = time.time()
+        while time.time() - t0 < TEMPO_MAX_REINICIO:
+            if self._cancelar_religar:
+                self.conexao.emit("desconectado", "desconectado pelo usuário"); return False
+            try:
+                no_ar = any((p.vid, p.pid, p.interface) == chave for p in ports.listar())
+            except Exception:
+                no_ar = True
+            if not no_ar:
+                self.registro.escrever("reinicio", f"o aparelho saiu do ar {time.time() - t0:.0f} s depois da gravação")
+                return True
+            time.sleep(1.0)
+        self.registro.escrever("reinicio", f"o aparelho não saiu do ar em {TEMPO_MAX_REINICIO:.0f} s; conectando mesmo assim")
+        return True
+
     def _reconectar(self, conferir: list[str], queda: str = "") -> None:
         """Depois de gravar algo que reinicia (ou de uma queda): espera a USB voltar (mesmo VID:PID/interface, não o mesmo nome de porta)."""
         imei = self._ultimo.imei if self._ultimo else None
@@ -435,7 +473,9 @@ class Trabalhador(QObject):
         if queda:
             self.conexao.emit("reconectando", f"a conexão caiu ({queda}); tentando reconectar")
         else:
-            self.conexao.emit("reiniciando", "aguardando o aparelho voltar (cerca de 30 s)")
+            self.conexao.emit("reiniciando", "o aparelho reinicia em até 1 minuto; o app espera ele sair do ar e voltar")
+            if not self._demo and chave and not self._esperar_sumir(chave):
+                return                                           # o usuário mandou desconectar enquanto esperava
         fim = time.time() + TEMPO_MAX_REINICIO
         while time.time() < fim:
             if self._cancelar_religar:

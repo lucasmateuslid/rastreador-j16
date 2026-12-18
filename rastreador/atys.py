@@ -20,6 +20,7 @@ import errno
 import os
 import re
 import time
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -412,6 +413,18 @@ def ler_rastreador(enlace, ao_passo: Callable[[str, int, int], None] | None = No
     L.servidor_porta = int(P["SERVPORT"]) if P.get("SERVPORT", "").isdigit() else None
     L.lido_em = time.time()
     return L
+
+
+def atualizar_monitor(enlace, anterior: Leitura | None) -> Leitura | None:
+    """Relê SÓ o monitor (um quadro, rápido) e devolve a leitura anterior com o monitor novo. None se o aparelho não respondeu."""
+    r = enlace.pedir(quadro_monitor(), ACK_MONITOR)
+    if r is None or r.tipo == ACK_NAO_SUPORTADO:
+        return None
+    m = parse_monitor(r.dados)
+    if m is None:
+        return None
+    base = anterior or Leitura()
+    return dataclasses.replace(base, monitor=m, lido_em=time.time())
 
 
 def sondar_atys(dispositivo: str, baud: int = 115200) -> bool:

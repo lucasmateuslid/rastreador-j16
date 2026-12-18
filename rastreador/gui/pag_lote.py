@@ -10,7 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLineEdit,
-                               QMessageBox, QPushButton, QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+                               QPushButton, QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from .. import lote as L
 from .. import ports
@@ -166,10 +166,9 @@ class PaginaLote(QScrollArea):
 
     # ------------------------------------------------------------------ configurar sozinho ao conectar
     def _confirmar_armar(self, resumo: str) -> bool:
-        return QMessageBox.question(self, "Configurar automaticamente ao conectar",
+        return W.pergunta(self, "Configurar automaticamente ao conectar",
                                     "A partir de agora, cada aparelho reconhecido que tenha padrão e esteja DIFERENTE dele será gravado assim que conectar, "
-                                    "sem perguntar de novo, e vai reiniciar.\n\nVale só até você fechar o app (ou mudar o padrão).\n\n" + resumo,
-                                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Cancel) == QMessageBox.StandardButton.Yes
+                                    "sem perguntar de novo, e vai reiniciar.\n\nVale só até você fechar o app (ou mudar o padrão).\n\n" + resumo)
 
     def _armar(self, on: bool) -> None:
         if not on: return
@@ -278,8 +277,7 @@ class PaginaLote(QScrollArea):
 
     def _novo(self) -> None:
         if not self.tabela.linhas: return
-        if QMessageBox.question(self, "Novo lote", f"Apagar a tabela com {len(self.tabela.linhas)} aparelho(s)? Exporte o CSV antes se precisar dele.",
-                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Cancel) == QMessageBox.StandardButton.Yes:
+        if W.pergunta(self, "Novo lote", f"Apagar a tabela com {len(self.tabela.linhas)} aparelho(s)? Exporte o CSV antes se precisar dele."):
             self.tabela.limpar(); self._refazer_tabela()
 
     # ------------------------------------------------------------------ tabela

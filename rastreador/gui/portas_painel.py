@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QHBoxLayout, QListWidget, QListWidgetItem, QPushBu
 
 from .. import ports
 from . import tema as T
+from . import widgets as W
 from .widgets import rotulo
 
 
@@ -32,7 +33,7 @@ class PortasPainel(QWidget):
         it = QListWidgetItem(f"{porta.dispositivo.split('/')[-1]}  ·  {texto}")
         it.setData(Qt.ItemDataRole.UserRole, porta.dispositivo)
         it.setIcon(T.icone(icone, T.cor(self.jan.tema, tom)))
-        it.setToolTip(f"{porta.fabricante} {porta.vid}:{porta.pid} · interface {porta.interface}")
+        it.setToolTip(W.dica_segura(f"{porta.fabricante} {porta.vid}:{porta.pid} · interface {porta.interface}"))
         self.lista.addItem(it)
 
     def listar_sem_sondar(self) -> None:

@@ -28,7 +28,7 @@ class PaginaVisao(QScrollArea):
         v = QVBoxLayout(w); v.setContentsMargins(12, 12, 12, 12); v.setSpacing(10)
         # luzes de status: verde funciona, vermelho falhou, amarelo atenção, cinza o aparelho não informou
         self.c_saude = Cartao("O que está funcionando agora", "ok")
-        self.faixa = FaixaLampadas(4); self.c_saude.corpo.addWidget(self.faixa)
+        self.faixa = FaixaLampadas(3); self.c_saude.corpo.addWidget(self.faixa)
         self.faixa.definir(saude.sem_leitura()); v.addWidget(self.c_saude)
         self.grade = GradeResponsiva(420, 10, max_cols=2); v.addWidget(self.grade)
 

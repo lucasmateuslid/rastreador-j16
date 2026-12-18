@@ -3,6 +3,8 @@
 As respostas de aparelho abaixo foram CAPTURADAS de um J16 real (EG915U,
 firmware TrackerKing_J16_EG915V3.0_20250517), exceto IMEI, trocado por um valor fictício.
 """
+import os
+os.environ.setdefault("RASTREADOR_SEM_REGISTRO", "1")      # testes nunca escrevem no registro real do usuário
 import unittest
 
 from rastreador import parsers, safety
@@ -302,6 +304,148 @@ class Jammer(unittest.TestCase):
         self.assertEqual(safety.classificar("AT^GT_CM=JAMMER#").nivel, safety.LEITURA)
         with self.assertRaises(ValueError):
             montar_escrita("anti_jammer", modo=7)
+
+
+class JammerConsultasExtras(unittest.TestCase):
+    def test_jamcfg_e_jamrelay_so_consulta_sem_confirmacao(self):
+        for c in ("AT^GT_CM=JAMCFG#", "AT^GT_CM=JAMRELAY#"):
+            with self.subTest(c):
+                self.assertEqual(safety.classificar(c).nivel, safety.LEITURA)
+
+    def test_jamrelay_gravar_continua_critico_e_jamcfg_gravar_pede_clique(self):
+        self.assertEqual(safety.classificar("AT^GT_CM=JAMRELAY,1,180,80,5,5,20,0#").nivel, safety.CRITICO)
+        self.assertEqual(safety.classificar("AT^GT_CM=JAMRELAY,0,0,0,0,0,0,0#").nivel, safety.CRITICO)
+        self.assertEqual(safety.classificar("AT^GT_CM=JAMRELAY=1#").nivel, safety.CRITICO)
+        self.assertTrue(safety.classificar("AT^GT_CM=JAMCFG,30,17,5#").exige_confirmacao)
+
+    def test_relay_de_verdade_continua_critico(self):
+        for c in ("AT^GT_CM=RELAY,1#", "AT^GT_CM=RELAY#", "AT^GT_CM=JAMRELAY#RELAY,1#"):
+            with self.subTest(c):
+                self.assertEqual(safety.classificar(c).nivel, safety.CRITICO)
+
+
+class JammerDefenseReal(unittest.TestCase):
+    """Formatos capturados de um J16 real em 2026-12-16 (com as linhas de GPS soltas que vêm misturadas)."""
+
+    def test_leitura_com_lixo_de_nmea(self):
+        from rastreador.j16 import J16
+        from rastreador.leitura import ler_tudo
+        f = FakeEnlace(); f.abrir()
+        f.resp["AT^GT_CM=JAMCFG#"] = ["ACK:JAMCFG:30,17,5", ",,,,,,,,,,,25.5,25.5,25.5,4*04"]
+        f.resp["AT^GT_CM=JAMRELAY#"] = ["ACK:JAMRELAY:1,180,80,5,5,20,0", ",,N*2E"]
+        f.resp["AT^GT_CM=DEFENSE#"] = ["DEFENSE:10"]
+        e = ler_tudo(J16(f), ids=["jamcfg", "jamrelay", "defense"])
+        self.assertEqual((e.jamcfg, e.jamrelay, e.defense), ((30, 17, 5), (1, 180, 80, 5, 5, 20, 0), 10))
+
+    def test_jamrelay_com_pontos_como_separador(self):
+        from rastreador.j16 import J16
+        from rastreador.leitura import ler_tudo
+        f = FakeEnlace(); f.abrir(); f.resp["AT^GT_CM=JAMRELAY#"] = ["ACK:JAMRELAY:1.180.80.5.5.20.0"]
+        self.assertEqual(ler_tudo(J16(f), ids=["jamrelay"]).jamrelay, (1, 180, 80, 5, 5, 20, 0))
+
+    def test_montar_e_validar(self):
+        self.assertEqual(montar_escrita("jamcfg", ciclo=31, nivel=17, pontos=5), "AT^GT_CM=JAMCFG,31,17,5#")
+        self.assertEqual(montar_escrita("defense", minutos=11), "AT^GT_CM=DEFENSE,11#")
+        for campos in ({"ciclo": 0, "nivel": 17, "pontos": 5}, {"ciclo": 30, "nivel": 999, "pontos": 5}, {"ciclo": "3,0", "nivel": 17, "pontos": 5}):
+            with self.assertRaises(ValueError): montar_escrita("jamcfg", **campos)
+        for m in (0, -1, 5000, "1#"):
+            with self.assertRaises(ValueError): montar_escrita("defense", minutos=m)
+        with self.assertRaises(ValueError): montar_escrita("jamrelay")          # JAMRELAY é só consulta no app
+
+    def test_seguranca(self):
+        self.assertEqual(safety.classificar("AT^GT_CM=DEFENSE#").nivel, safety.LEITURA)
+        for c in ("AT^GT_CM=DEFENSE,11#", "AT^GT_CM=JAMCFG,31,17,5#", "AT^GT_CM=JAMMER,ON,2#"):
+            self.assertTrue(safety.classificar(c).exige_confirmacao, c)
+
+    def test_lampada_traz_o_nome_do_modo(self):
+        from rastreador import saude
+        from rastreador.leitura import Estado
+        e = Estado(); e.jammer = ("ON", 1)
+        L = {l.chave: l for l in saude.lampadas_j16(e)}
+        self.assertEqual((L["jammer"].tom, "GPRS + SMS" in L["jammer"].texto), ("ok", True))
+
+    def test_demo_grava_e_le_de_volta(self):
+        from rastreador import demo
+        from rastreador.j16 import J16
+        from rastreador.leitura import ler_tudo
+        d = demo.EnlaceDemo(); d.abrir(); j = J16(d)
+        j.enviar(montar_escrita("anti_jammer", modo=2), confirmado=True)
+        j.enviar(montar_escrita("jamcfg", ciclo=31, nivel=17, pontos=5), confirmado=True)
+        j.enviar(montar_escrita("defense", minutos=12), confirmado=True)
+        e = ler_tudo(j, ids=["anti_jammer", "jamcfg", "defense"])
+        self.assertEqual((e.jammer, e.jamcfg, e.defense), (("ON", 2), (31, 17, 5), 12))
+
+
+class EnergiaEVibracao(unittest.TestCase):
+    """Respostas capturadas do J16 real em 2026-12-16."""
+    REAIS = {"sends": "SENDS:3", "slpdisconnect": "READOK:SLPDISCONNECT=0", "mtk_disslp": "MTK_DISSLP=1", "gps_disslp": "GPS_DISSLP=1",
+             "accline": "ACCLINE:1", "vibl": "VIBL:4", "vibchk": "VIBCHK=10:3"}
+
+    def test_leitura(self):
+        from rastreador.catalogo import POR_ID
+        from rastreador.j16 import J16
+        from rastreador.leitura import ler_tudo
+        f = FakeEnlace(); f.abrir()
+        for cid, r in self.REAIS.items(): f.resp[POR_ID[cid].texto_leitura()] = [r]
+        e = ler_tudo(J16(f), ids=list(self.REAIS))
+        self.assertEqual(e.ajustes, {"sends": 3, "slpdisconnect": 0, "mtk_disslp": 1, "gps_disslp": 1, "accline": 1, "vibl": 4, "vibchk": (10, 3)})
+
+    def test_comandos_e_limites(self):
+        self.assertEqual(montar_escrita("sends", min_sleep=5), "AT^GT_CM=SENDS,5#")
+        self.assertEqual(montar_escrita("slpdisconnect", valor=2), "AT^GT_CM=SZCS#SLPDISCONNECT=2#")
+        for cid, campos in (("sends", {"min_sleep": 0}), ("vibl", {"nvib": 7}), ("mtk_disslp", {"tipo": 2}), ("slpdisconnect", {"valor": 3}),
+                            ):
+            with self.subTest(f"{cid} {campos}"), self.assertRaises(ValueError): montar_escrita(cid, **campos)
+        for so_leitura in ("accline", "vibchk"):                                   # accline: fontes se contradizem; vibchk: o aparelho ignora a gravação
+            with self.assertRaises(ValueError): montar_escrita(so_leitura)
+
+    def test_seguranca(self):
+        for cid in self.REAIS:
+            from rastreador.catalogo import POR_ID
+            self.assertEqual(safety.classificar(POR_ID[cid].texto_leitura()).nivel, safety.LEITURA, cid)
+        for c in ("AT^GT_CM=SENDS,5#", "AT^GT_CM=SZCS#VIBL=2#", "AT^GT_CM=SZCS#MTK_DISSLP=0#"):
+            self.assertTrue(safety.classificar(c).exige_confirmacao, c)
+
+    def test_demo_grava_e_le_de_volta(self):
+        from rastreador import demo
+        from rastreador.j16 import J16
+        from rastreador.leitura import ler_tudo
+        d = demo.EnlaceDemo(); d.abrir(); j = J16(d)
+        for cid, campos in (("sends", {"min_sleep": 7}), ("vibl", {"nvib": 2}), ("gps_disslp", {"tipo": 0})):
+            j.enviar(montar_escrita(cid, **campos), confirmado=True)
+        e = ler_tudo(j, ids=["sends", "vibl", "gps_disslp"])
+        self.assertEqual(e.ajustes, {"sends": 7, "vibl": 2, "gps_disslp": 0})
+
+
+class TextoNaoEhHtml(unittest.TestCase):
+    """Injeção por texto vindo do aparelho/USB/fonte externa: a tela nunca interpreta HTML."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_rotulos_sao_texto_puro(self):
+        from PySide6.QtCore import Qt
+        from rastreador.gui import widgets as W
+        for l in (W.rotulo("<b>x</b><a href='http://e'>clique</a>"), W.icone_label("warn")):
+            self.assertEqual(l.textFormat(), Qt.TextFormat.PlainText)
+        l = W.rotulo(""); l.setText("<img src='http://e/x.png'>"); self.assertEqual(l.textFormat(), Qt.TextFormat.PlainText)
+
+    def test_dica_segura_escapa_tags(self):
+        from rastreador.gui import widgets as W
+        d = W.dica_segura("<img src=x onerror=1> & <b>")
+        self.assertNotIn("<img", d); self.assertNotIn("<b>", d); self.assertIn("&lt;img", d)
+
+    def test_nenhum_qlabel_cru_com_texto_dinamico(self):
+        """Todo QLabel criado nas telas passa por texto_puro/rotulo (QLabel(...) direto só dentro de texto_puro)."""
+        import pathlib, re
+        for f in pathlib.Path("rastreador/gui").glob("*.py"):
+            for n, linha in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+                if re.search(r"(?<![\w.])QLabel\(", linha) and "texto_puro(" not in linha and "import" not in linha:
+                    self.fail(f"{f}:{n} QLabel sem texto_puro: {linha.strip()[:80]}")
 
 
 class LimiteDePerfis(unittest.TestCase):
@@ -610,7 +754,7 @@ class SaudeLampadas(unittest.TestCase):
         en = demo.EnlaceDemoAtys(); en.abrir()
         L = self._por(saude.lampadas_atys(atys.ler_rastreador(en)))
         self.assertEqual((L["chip"].tom, L["rede"].tom, L["servidor"].tom, L["energia"].tom, L["gps"].tom), ("ok", "ok", "ok", "ok", "mu"))
-        self.assertEqual(len(saude.lampadas_modem(modem_at.Linha())), 8)
+        self.assertEqual(len(saude.lampadas_modem(modem_at.Linha())), 9)
 
 
 class AtysEscrita(unittest.TestCase):

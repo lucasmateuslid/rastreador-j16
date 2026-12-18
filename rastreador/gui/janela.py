@@ -20,8 +20,9 @@ from . import widgets as W
 from .widgets import NI, ConfirmarDialog, icone_label, rotulo
 from .trabalhador import Trabalhador
 
-NAV = [("visao", "home", "Geral"), ("analise", "gps", "Análise"), ("config", "sliders", "Configurar"), ("config_atys", "sliders", "Configurar SimCom"),
-       ("lote", "layers", "Lote"), ("testes", "bolt", "Testes"), ("avancado", "term", "Avançado")]
+NAV = [("visao", "home", "Geral"), ("analise", "gps", "Análise"), ("analise_atys", "gps", "Análise"), ("config", "sliders", "Configurar"),
+       ("config_atys", "sliders", "Configurar SimCom"), ("lote", "layers", "Lote"), ("testes", "bolt", "Testes"), ("testes_atys", "bolt", "Testes"),
+       ("avancado", "term", "Avançado")]
 # cada indicador da faixa leva à seção de Análise que o explica
 KPIS = [("chip", "sim", "Chip", "linha"), ("rede", "signal", "Rede", "linha"), ("bateria", "battery", "Alimentação", "energia"),
         ("gps", "gps", "GPS", "gps"), ("acc", "power", "Ignição", "equipamento"), ("defesa", "shield", "Defesa", "equipamento"),
@@ -48,6 +49,7 @@ class Janela(QMainWindow):
         self.ocupado = False
         self.motivo = ""
         self.hist: list[tuple[float, float]] = []   # (instante, tensão) só de leituras reais
+        self._ult_lido_atys = 0.0
         self._ult_lido = 0.0
         self._icones: list = []
         self.b_conectado: list[QPushButton] = []    # só funcionam com o aparelho conectado
@@ -79,6 +81,8 @@ class Janela(QMainWindow):
 
     def _montar(self) -> None:
         from .pag_analise import PaginaAnalise
+        from .pag_analise_atys import PaginaAnaliseAtys
+        from .pag_testes_atys import PaginaTestesAtys
         from .pag_avancado import PaginaAvancado
         from .pag_config import PaginaConfig
         from .pag_lote import PaginaLote
@@ -121,7 +125,7 @@ class Janela(QMainWindow):
 
         # aviso temporário
         self.banner = QFrame(objectName="cartao"); bl = QHBoxLayout(self.banner)
-        self.banner_ico = icone_label("warn", "wn", 18); self.banner_txt = QLabel(); self.banner_txt.setWordWrap(True)
+        self.banner_ico = icone_label("warn", "wn", 18); self.banner_txt = W.texto_puro(QLabel()); self.banner_txt.setWordWrap(True)
         fechar = QPushButton("OK"); fechar.clicked.connect(self.banner.hide)
         bl.addWidget(self.banner_ico); bl.addWidget(self.banner_txt, 1); bl.addWidget(fechar); self.banner.hide()
         self._banner_timer = QTimer(self); self._banner_timer.setSingleShot(True); self._banner_timer.timeout.connect(self.banner.hide)
@@ -142,7 +146,7 @@ class Janela(QMainWindow):
         self.divisor = QSplitter(Qt.Orientation.Vertical); self.divisor.setChildrenCollapsible(False)
         self.abas = QTabWidget()
         self.paginas = {"visao": PaginaVisao(self), "analise": PaginaAnalise(self), "config": PaginaConfig(self), "config_atys": PaginaConfigAtys(self),
-                        "testes": PaginaTestes(self), "lote": PaginaLote(self), "avancado": PaginaAvancado(self)}
+                        "testes": PaginaTestes(self), "analise_atys": PaginaAnaliseAtys(self), "testes_atys": PaginaTestesAtys(self), "lote": PaginaLote(self), "avancado": PaginaAvancado(self)}
         for chave, ico, texto in NAV:
             self.abas.addTab(self.paginas[chave], texto)
             self.ic(lambda i, n=self.abas.count() - 1: self.abas.setTabIcon(n, i), ico, "mu")
@@ -154,12 +158,13 @@ class Janela(QMainWindow):
         col.addWidget(self.divisor, 1)
 
         sb = self.statusBar()
-        self.s_conexao = QLabel("○ Desconectado"); self.s_msg = QLabel(""); self.s_prog = QProgressBar()
+        self.s_conexao = W.texto_puro(QLabel("○ Desconectado")); self.s_msg = W.texto_puro(QLabel("")); self.s_prog = QProgressBar()
         self.s_prog.setMaximumWidth(140); self.s_prog.setTextVisible(False); self.s_prog.hide()
-        self.s_dir = QLabel("Somente leitura")
+        self.s_dir = W.texto_puro(QLabel("Somente leitura"))
         sb.addWidget(self.s_conexao); sb.addWidget(self.s_msg, 1); sb.addPermanentWidget(self.s_prog); sb.addPermanentWidget(self.s_dir)
 
     def ir(self, chave: str, secao: str | None = None) -> None:
+        if self.modo == "atys" and chave in ("analise", "testes"): chave += "_atys"
         if chave in self._abas_bloqueadas(): chave, secao = "visao", None
         self.abas.setCurrentWidget(self.paginas[chave])
         if secao and hasattr(self.paginas[chave], "abrir"): self.paginas[chave].abrir(secao)
@@ -194,16 +199,27 @@ class Janela(QMainWindow):
 
     def _vigiar_usb(self) -> None:
         """Avisa quando um aparelho conhecido é plugado. Só LISTA as portas (não abre nenhuma) e não conecta sozinho."""
-        if self.conectado or self.ocupado:
-            self._usb_vistos = None; return
         try: achadas = [p for p in ports.listar() if p.vid in ports.FABRICANTES]
         except Exception: return
+        self._registrar_usb(achadas)
+        if self.conectado or self.ocupado:
+            self._usb_vistos = None; return
         agora = {(p.vid, p.pid) for p in achadas}
         antes, self._usb_vistos = self._usb_vistos, agora
         novos = agora - antes if antes is not None else set()
         if novos:
             nome = next(f"{p.fabricante} {p.vid}:{p.pid}" for p in achadas if (p.vid, p.pid) in novos)
             self.mostrar_banner(f"Aparelho USB detectado ({nome}). Se acabou de ligar, espere uns 30 s e clique em Conectar: o app testa as portas sozinho.", "inf")
+
+    def _registrar_usb(self, achadas) -> None:
+        """Anota no registro quando uma porta de aparelho conhecido aparece ou some (mesmo conectado): mostra reinício e USB instável. Não abre porta."""
+        agora = {f"{p.vid}:{p.pid} if{p.interface} {p.dispositivo}" for p in achadas}
+        antes = getattr(self, "_usb_log", None); self._usb_log = agora
+        if antes is None:
+            for x in sorted(agora): self.trab.registro.escrever("usb", "presente " + x)
+            return
+        for x in sorted(agora - antes): self.trab.registro.escrever("usb", "apareceu " + x)
+        for x in sorted(antes - agora): self.trab.registro.escrever("usb", "sumiu " + x)
 
     def conectar_auto(self) -> None:
         self.trab.pedir("varrer")
@@ -270,22 +286,28 @@ class Janela(QMainWindow):
         self.modo = modo
         bloq = self._abas_bloqueadas()
         self.abas.setTabVisible(self.abas.indexOf(self.paginas["config_atys"]), modo == "atys")
+        for chave in ("analise_atys", "testes_atys"): self.abas.setTabVisible(self.abas.indexOf(self.paginas[chave]), modo == "atys")
+        for chave in ("analise", "config", "testes"): self.abas.setTabVisible(self.abas.indexOf(self.paginas[chave]), modo != "atys")
         for chave in ("analise", "config", "lote", "testes"):
             i = self.abas.indexOf(self.paginas[chave]); livre = chave not in bloq
             self.abas.setTabEnabled(i, livre)
             self.abas.setTabToolTip(i, "" if livre else "Este aparelho não fala o protocolo J16 de texto: aba indisponível.")
-        if self.abas.currentWidget() in [self.paginas[c] for c in bloq]: self.abas.setCurrentWidget(self.paginas["visao"])
+        if self.abas.currentWidget() in [self.paginas[c] for c in bloq] or not self.abas.isTabVisible(self.abas.currentIndex()): self.abas.setCurrentWidget(self.paginas["visao"])
 
     def _abas_bloqueadas(self) -> set:
         """j16: nada bloqueado. atys (J16 SimCom, só leitura): o Lote só lê e as demais abas dependem do protocolo de texto."""
-        if self.modo == "j16": return {"config_atys"}
-        return {"analise", "config", "testes"} | ({"lote", "config_atys"} if self.modo != "atys" else set())
+        if self.modo == "j16": return {"config_atys", "analise_atys", "testes_atys"}
+        if self.modo == "atys": return {"analise", "config", "testes"}
+        return {"analise", "config", "testes", "analise_atys", "testes_atys"} | ({"lote", "config_atys"} if self.modo != "atys" else set())
 
     def _ao_gravacao(self, ok: bool, texto: str) -> None:
         self.s_prog.hide(); self.mostrar_banner(texto, "inf" if ok else "wn")
 
     def _ao_atys(self, leitura) -> None:
         self.atys = leitura; self.s_prog.hide(); self.s_msg.setText("")
+        m = leitura.monitor
+        if m is not None and m.bateria_v and leitura.lido_em != self._ult_lido_atys:
+            self._ult_lido_atys = leitura.lido_em; self.hist.append((leitura.lido_em, m.bateria_v))
         self.atualizar_tudo()
 
     def _ao_linha(self, linha) -> None:
@@ -318,6 +340,7 @@ class Janela(QMainWindow):
         for p in self.paineis_portas: p.mostrar_sondas(sondas)
 
     def _ao_conexao(self, estado: str, detalhe: str) -> None:
+        self.trab.registro.escrever("estado", f"{estado} {detalhe}".strip())
         self.conectado = estado == "conectado"; self.fase = estado
         if estado == "conectado" and "lote" in self.paginas: self.paginas["lote"].ao_conectou()
         if estado in ("desconectado", "erro") and "lote" in self.paginas: self.paginas["lote"].ao_desconectou()
@@ -334,7 +357,7 @@ class Janela(QMainWindow):
         self.b_ler.setEnabled(self.conectado and not self.ocupado)
         self.b_conectar.setText(" Desconectar" if self.conectado else " Conectar")
         if not self.conectado and estado in ("desconectado", "erro"):
-            self.estado = None; self.linha = None; self.atys = None; self._ao_modo("j16"); self.paginas["analise"].parar_monitor()
+            self.estado = None; self.linha = None; self.atys = None; self._ao_modo("j16"); self.paginas["analise"].parar_monitor(); self.paginas["analise_atys"].parar_monitor()
         self.atualizar_tudo()
 
     def _erro_conexao(self, tipo: str) -> None:
