@@ -3,6 +3,7 @@ name: testes
 on:
   push:
   pull_request:
+  workflow_call:        # a publicação no PyPI (publicar.yml) roda estes mesmos testes antes de publicar
 
 jobs:
   testes:
