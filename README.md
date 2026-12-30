@@ -25,31 +25,40 @@ Capturas do modo demonstração (`--demo`), com um aparelho fictício. Nenhum da
 
 **Geral:** o que está funcionando agora, o que fazer e a identidade do aparelho.
 
-![Aba Geral](docs/img/geral.png)
+![Aba Geral](https://raw.githubusercontent.com/lucasmateuslid/rastreador-j16/main/docs/img/geral.png)
 
 **Análise:** equipamento, energia, linha, chip e servidor, cada um com o que o aparelho informou.
 
-![Aba Análise](docs/img/analise.png)
+![Aba Análise](https://raw.githubusercontent.com/lucasmateuslid/rastreador-j16/main/docs/img/analise.png)
 
 **Configurar:** cada campo mostra o valor que está no aparelho e se vai mudar. Gravar pede um clique de confirmação com o comando exato.
 
-![Aba Configurar, seção Rede](docs/img/configurar-rede.png)
+![Aba Configurar, seção Rede](https://raw.githubusercontent.com/lucasmateuslid/rastreador-j16/main/docs/img/configurar-rede.png)
 
 **Lote:** um modelo de configuração aplicado a vários aparelhos, um por vez, com a situação de cada um.
 
-![Aba Lote](docs/img/lote.png)
+![Aba Lote](https://raw.githubusercontent.com/lucasmateuslid/rastreador-j16/main/docs/img/lote.png)
 
 **Configurar SimCom (protocolo ATYS), tema escuro:** gravação por quadros binários, uma chave por vez, só depois da sua confirmação e com conferência por releitura.
 
-![Configurar SimCom no tema escuro](docs/img/simcom-configurar.png)
+![Configurar SimCom no tema escuro](https://raw.githubusercontent.com/lucasmateuslid/rastreador-j16/main/docs/img/simcom-configurar.png)
 
 **Testes só de leitura**, também no tema escuro:
 
-![Aba Testes](docs/img/testes-tema-escuro.png)
+![Aba Testes](https://raw.githubusercontent.com/lucasmateuslid/rastreador-j16/main/docs/img/testes-tema-escuro.png)
 
 ## Instalar e rodar
 
 Precisa de Python 3.10 ou mais novo.
+
+**Pelo PyPI** (o extra `[gui]` instala a interface em PySide6):
+
+```bash
+pip install "rastreador-j16[gui]"
+rastreador-j16 --demo
+```
+
+**A partir do código-fonte**
 
 **Linux e macOS**
 
@@ -132,4 +141,5 @@ acrescente o VID/PID em `rastreador/ports.py` e os comandos confirmados em `rast
 
 Protocolo documentado a partir de engenharia reversa de terceiros (iambot1193/j16-protocolo, MIT;
 ulissesr523-dotcom/j16-configurador) e de captura própria; o código aqui é reimplementado.
-Licença MIT, veja `LICENSE`.
+Licença MIT, veja `LICENSE`. As bibliotecas de terceiros usadas (pyserial, PySide6/Qt, PyInstaller, hatchling) e as
+licenças de cada uma estão em [`THIRD_PARTY_NOTICES.md`](https://github.com/lucasmateuslid/rastreador-j16/blob/main/THIRD_PARTY_NOTICES.md).

@@ -4,8 +4,42 @@ version = "0.1.0"
 description = "Configurador e bancada de testes open-source para rastreadores GPS 4G (J16 e familiares) sobre modems Quectel, SIMCom e outros"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Lucas Mateus" }]
+maintainers = [{ name = "Lucas Mateus" }]
+keywords = [
+    "rastreador", "gps", "gps-tracker", "j16", "quectel", "simcom",
+    "modem", "at-commands", "serial", "pyserial", "pyside6", "iot",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Developers",
+    "Natural Language :: Portuguese (Brazilian)",
+    "Operating System :: OS Independent",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications",
+    "Topic :: System :: Hardware",
+    "Topic :: Terminals :: Serial",
+    "Topic :: Utilities",
+]
 dependencies = ["pyserial>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/lucasmateuslid/rastreador-j16"
+Repository = "https://github.com/lucasmateuslid/rastreador-j16"
+Issues = "https://github.com/lucasmateuslid/rastreador-j16/issues"
+Changelog = "https://github.com/lucasmateuslid/rastreador-j16/releases"
 
 [project.scripts]
 rastreador-j16 = "rastreador.gui.app:main"
@@ -15,8 +49,25 @@ gui = ["PySide6>=6.8"]
 dev = ["pyinstaller>=6"]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["rastreador"]
+
+# O pacote fonte (sdist) leva só o que serve ao pacote: código, testes, ferramentas de diagnóstico e documentação em texto.
+# Ficam de fora a landing page (site/), as capturas de tela (docs/img/), a configuração do Netlify e do GitHub.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/rastreador",
+    "/tests",
+    "/tools",
+    "/README.md",
+    "/LICENSE",
+    "/THIRD_PARTY_NOTICES.md",
+    "/CONTRIBUTING.md",
+    "/CODE_OF_CONDUCT.md",
+    "/SECURITY.md",
+    "/Dispositivos a mapear.md",
+    "/dispositivos_a_mapear.json",
+]
